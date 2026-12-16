@@ -15,6 +15,9 @@ export function mat(color, opts = {}) {
 export const glow = (color, intensity = 2) =>
   new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: intensity, flatShading: true });
 
+// toggling transparency needs a shader recompile in three.js, so only flag it on change
+function setTransparent(m, v) { if (m.transparent !== v) { m.transparent = v; m.needsUpdate = true; } }
+
 const DIRS = {
   n: { nx: 0, nz: 1 }, // door on the north (-z) wall, walk north (-z) into it, room interior is +z of it
   s: { nx: 0, nz: -1 },
@@ -149,7 +152,7 @@ export class ZoneKit {
   ambient(sky, ground, intensity) { this.add(new THREE.HemisphereLight(sky, ground, intensity)); }
 
   // Christmas light string between points (array of [x,y,z]).
-  lights(points, { spacing = 0.45, size = 0.06, colors = [0xff2020, 0x20ff40, 0x3060ff, 0xffc020] } = {}) {
+  lights(points, { spacing = 0.45, size = 0.06, colors = [0xff2020, 0x20ff40, 0x3060ff, 0xffc020], parent = null } = {}) {
     if (!this.blinkMats.length) {
       this.blinkMats = colors.map((c) => glow(c, 2.5));
       const mats = this.blinkMats;
@@ -164,7 +167,7 @@ export class ZoneKit {
         const p = a.clone().lerp(b, j / n);
         p.y -= Math.sin((j / n) * Math.PI) * 0.15; // sag
         const m = new THREE.Mesh(geo, this.blinkMats[k++ % this.blinkMats.length]);
-        m.position.copy(p); this.add(m);
+        m.position.copy(p); (parent || this.group).add(m);
       }
     }
   }
@@ -175,9 +178,9 @@ export class ZoneKit {
    * The player walks INTO the door from the room interior. Arriving here, they spawn
    * just inside the room in front of it.
    */
-  door({ id, x, z, side = 'n', w = 2, to, toDoor, label, sub = '', style = 'frame', color = 0x220000, glowColor = 0xff3010, h = 2.6, sign = true, signText = null, signOpts = {} }) {
+  door({ id, x, z, side = 'n', w = 2, to, toDoor, label, sub = '', style = 'frame', color = 0x220000, glowColor = 0xff3010, h = 2.6, sign = true, signText = null, signOpts = {}, facade = false }) {
     const d = side === 'floor' ? { nx: 0, nz: 1 } : DIRS[side];
-    const door = { id, x, z, side, w, to, toDoor, label, sub };
+    const door = { id, x, z, side, w, to, toDoor, label, sub, fade: 1, fadeMats: [] };
     if (side === 'n' || side === 's') {
       door.rect = d.nz > 0 ? { minX: x - w / 2, maxX: x + w / 2, minZ: z - 1, maxZ: z + 1.1 } : { minX: x - w / 2, maxX: x + w / 2, minZ: z - 1.1, maxZ: z + 1 };
       // block walking through and out of the world
@@ -205,21 +208,22 @@ export class ZoneKit {
       door.glowMesh = hole;
     } else if (style !== 'none') {
       const frameMat = mat(style === 'frame' ? 0x3a2414 : color);
-      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.25, h, 0.35), frameMat); postL.position.set(-w / 2 - 0.12, h / 2, 0);
+      const fd = facade ? 0.3 : 0.47; // deeper than the wall so faces never coincide
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.25, h, fd), frameMat); postL.position.set(-w / 2 - 0.12, h / 2, 0);
       const postR = postL.clone(); postR.position.x = w / 2 + 0.12;
-      const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.3, 0.35), frameMat); lintel.position.set(0, h + 0.15, 0);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.3, fd), frameMat); lintel.position.set(0, h + 0.15, 0);
       [postL, postR, lintel].forEach((m) => { m.castShadow = true; g.add(m); });
       const portal = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.55 }));
-      portal.position.set(0, h / 2, -0.12); g.add(portal);
+      portal.position.set(0, h / 2, facade ? 0.07 : -0.12); g.add(portal);
       const dark = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0x050000 }));
-      dark.position.set(0, h / 2, -0.3); g.add(dark);
+      dark.position.set(0, h / 2, facade ? 0.035 : -0.3); g.add(dark);
       door.glowMesh = portal;
     }
     const ph = rand() * 6;
     if (door.glowMesh) this.update((dt, t) => {
       const m = door.glowMesh.material;
-      if (m.opacity !== undefined && m.transparent) m.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph));
-      else if (m.emissiveIntensity !== undefined) m.emissiveIntensity = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph));
+      if (side !== 'floor') m.opacity = (0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph))) * door.fade;
+      else m.emissiveIntensity = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph));
     });
     if (sign && side !== 'floor') {
       const tex = signTex(signText || label.toUpperCase(), { w: 512, h: 128, drip: true, ...signOpts });
@@ -227,15 +231,37 @@ export class ZoneKit {
         new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5 }));
       s.position.set(0, h + 0.7, 0.2); g.add(s);
     }
+    if (side !== 'floor') { // glowing threshold on the floor, so a door stays findable even when faded
+      const th = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.9), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.28, depthWrite: false }));
+      th.rotation.x = -Math.PI / 2; th.position.set(0, 0.025, 0.55); g.add(th);
+    }
+    // own materials so the door can fade with its wall or building
+    g.traverse((o) => { if (o.isMesh && o !== door.glowMesh) { o.material = o.material.clone(); door.fadeMats.push(o.material); } });
     this.add(g);
     door.group = g;
     return door;
   }
 
+  setDoorFade(door, f) {
+    door.fade = f;
+    for (const m of door.fadeMats) {
+      if (m.userData.baseOpacity === undefined) m.userData.baseOpacity = m.opacity;
+      m.opacity = m.userData.baseOpacity * f;
+      setTransparent(m, f < 0.99 || m.userData.baseOpacity < 1);
+      m.depthWrite = f > 0.5 && m.userData.baseOpacity >= 1;
+    }
+  }
+
+  // A door in a building's front fades together with the building.
+  linkDoor(obj, door) {
+    const o = this.occluders?.find((e) => e.obj === obj);
+    if (o) o.doors.push(door);
+  }
+
   spawn(id, x, z) { this.spawns[id] = { x, z }; }
 
   // Big things (buildings) that fade out when they stand between the camera and the hero.
-  occluder(obj) {
+  occluder(obj, { side = null } = {}) {
     if (!this.occluders) {
       this.occluders = [];
       const ray = new THREE.Ray(), head = new THREE.Vector3(), hit = new THREE.Vector3();
@@ -246,15 +272,26 @@ export class ZoneKit {
         const maxD = camera.position.distanceTo(head);
         for (const o of this.occluders) {
           const blocking = !!ray.intersectBox(o.box, hit) && hit.distanceTo(head) < maxD;
-          o.fade += ((blocking ? 0.22 : 1) - o.fade) * Math.min(1, dt * 8);
-          for (const m of o.mats) { m.opacity = o.fade; m.transparent = o.fade < 0.99; m.depthWrite = o.fade > 0.5; }
+          const wallCut = o.side && this.wallCut ? this.wallCut(o.side) : 0; // 1 = its wall is cut away
+          const target = blocking ? 0.15 : 1 - 0.85 * wallCut;
+          o.fade += (target - o.fade) * Math.min(1, dt * 8);
+          const solid = o.fade > 0.5;
+          if (solid !== o.solid) { o.solid = solid; for (const m of o.meshes) m.castShadow = solid && m.userData.cast; }
+          for (const m of o.mats) { m.opacity = o.fade; setTransparent(m, o.fade < 0.99); m.depthWrite = o.fade > 0.5; }
+          for (const b of o.bulbs) b.visible = o.fade > 0.6;
+          for (const d of o.doors) this.setDoorFade(d, o.fade);
         }
       });
     }
-    const mats = [];
-    obj.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); mats.push(m.material); } });
+    const mats = [], bulbs = [], meshes = [];
+    obj.traverse((m) => {
+      if (!m.isMesh) return;
+      m.userData.cast = m.castShadow; meshes.push(m);
+      if (this.blinkMats.includes(m.material)) { bulbs.push(m); return; }
+      m.material = m.material.clone(); mats.push(m.material);
+    });
     obj.updateMatrixWorld(true);
-    this.occluders.push({ box: new THREE.Box3().setFromObject(obj), mats, fade: 1 });
+    this.occluders.push({ obj, side, box: new THREE.Box3().setFromObject(obj), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
     return obj;
   }
 
@@ -288,10 +325,13 @@ export class ZoneKit {
     run(b.minX, b.maxX, gaps.s).forEach(([a, c]) => wall('s', true, b.maxZ, a, c));
     run(b.minZ, b.maxZ, gaps.w).forEach(([a, c]) => wall('w', false, b.minX, a, c));
     run(b.minZ, b.maxZ, gaps.e).forEach(([a, c]) => wall('e', false, b.maxX, a, c));
-    for (const d of this.doors) if (d.group && walls[d.side]) walls[d.side].push(d.group);
+    const wallDoors = this.doors.filter((d) => walls[d.side]);
+    const wallSet = new Set(Object.values(walls).flat());
+    let mounted = null;
     const OUT = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
     const cut = { n: 1, s: 1, w: 1, e: 1 };
     const lowS = low / h;
+    this.wallCut = (side) => (1 - cut[side]) / (1 - lowS);
     this.update((dt, t2, player, camera) => {
       if (!camera || !player) return;
       const cx = camera.position.x - player.pos.x, cz = camera.position.z - player.pos.z;
@@ -300,12 +340,36 @@ export class ZoneKit {
         const facing = (OUT[side][0] * cx + OUT[side][1] * cz) / len > 0.2;
         const target = facing ? lowS : 1;
         cut[side] += (target - cut[side]) * Math.min(1, dt * 8);
-        for (const m of walls[side]) {
-          m.scale.y = cut[side];
-          if (m.isMesh) m.position.y = (h * cut[side]) / 2;
-        }
+        for (const m of walls[side]) { m.scale.y = cut[side]; m.position.y = (h * cut[side]) / 2; }
+      }
+      for (const d of wallDoors) this.setDoorFade(d, 0.15 + 0.85 * (cut[d.side] - lowS) / (1 - lowS));
+      // things hung on a wall (signs, pictures, windows, light strings, chains) go with it
+      if (!mounted) mounted = this.findWallMounted(b, low, wallSet);
+      for (const m of mounted) {
+        const f = 1 - 0.9 * this.wallCut(m.side);
+        if (m.bulb) m.obj.visible = f > 0.6;
+        else { m.obj.material.opacity = m.base * f; setTransparent(m.obj.material, f < 0.99 || m.base < 1); m.obj.material.depthWrite = f > 0.5 && m.base >= 1; }
       }
     });
+  }
+
+  findWallMounted(b, low, wallSet) {
+    const out = [], skip = new Set((this.occluders || []).map((o) => o.obj));
+    for (const d of this.doors) if (d.group) skip.add(d.group);
+    const near = 0.75;
+    for (const o of this.group.children) {
+      if (!o.isMesh || wallSet.has(o) || skip.has(o)) continue;
+      const p = o.position;
+      if (p.y < low + 0.3) continue;
+      let side = null;
+      if (Math.abs(p.z - b.minZ) < near) side = 'n'; else if (Math.abs(p.z - b.maxZ) < near) side = 's';
+      else if (Math.abs(p.x - b.minX) < near) side = 'w'; else if (Math.abs(p.x - b.maxX) < near) side = 'e';
+      if (!side) continue;
+      if (this.blinkMats.includes(o.material)) { out.push({ obj: o, side, bulb: true }); continue; }
+      o.material = o.material.clone();
+      out.push({ obj: o, side, base: o.material.opacity });
+    }
+    return out;
   }
 
   // Invisible boundary for outdoor zones

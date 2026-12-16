@@ -23,9 +23,9 @@ export const mall = {
     const shops = [['BOXING GLOVES', '2 FOR 1', '#a00'], ['SOCKS.', 'AGAIN.', '#246'], ['KNUCKLE', 'SANDWICH CO', '#640'], ['RETURNS', 'FUCK NO', '#000']];
     shops.forEach(([a, c, col], i) => {
       const x = -10 + i * 5.2;
-      k.box(4.6, 3.2, 1.2, mat(0x2a2a30), x, 0, b.minZ + 0.6);
-      k.at(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2), glow(0xfff0c8, 0.7)), x, 1.4, b.minZ + 1.22);
-      k.sign([a, c], x, 3.6, b.minZ + 1.25, { w: 4.4, h: 1, opts: { bg: col, fg: '#fff', border: '#fc0' } });
+      k.occluder(k.box(4.6, 3.2, 1.2, mat(0x2a2a30), x, 0, b.minZ + 0.6), { side: 'n' });
+      k.occluder(k.at(new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2), glow(0xfff0c8, 0.7)), x, 1.4, b.minZ + 1.22), { side: 'n' });
+      k.occluder(k.sign([a, c], x, 3.6, b.minZ + 1.25, { w: 4.4, h: 1, opts: { bg: col, fg: '#fff', border: '#fc0' } }), { side: 'n' });
     });
     // queue ropes leading to mall santa
     for (let i = 0; i < 6; i++) { k.cyl(0.05, 0.12, 1, mat(0xd9a441, { metalness: 0.6 }), -4 + i * 1.6, 0, 1.5, { collide: false }); }
@@ -60,11 +60,11 @@ export const kitchen = {
     k.spawn('start', 0, 3);
     k.room({ wallMat: wallTex(tileTex('#f0ece0', '#e0dccc', 12)), h: 3.2, trim: mat(0x7a1010) });
     // the hell oven
-    k.box(2.6, 2.4, 1.2, mat(0x2a2a2a, { metalness: 0.5 }), 2.5, 0, b.minZ + 0.6);
-    const door = k.box(1.8, 1.2, 0.1, glow(0xff4a00, 2.5), 2.5, 0.5, b.minZ + 1.22, { collide: false, shadow: false });
+    k.occluder(k.box(2.6, 2.4, 1.2, mat(0x2a2a2a, { metalness: 0.5 }), 2.5, 0, b.minZ + 0.6), { side: 'n' });
+    const door = k.occluder(k.box(1.8, 1.2, 0.1, glow(0xff4a00, 2.5), 2.5, 0.5, b.minZ + 1.22, { collide: false, shadow: false }), { side: 'n' });
     k.update((dt, t) => { door.material.emissiveIntensity = 2 + Math.sin(t * 7) * 0.8; });
     k.light(0xff5010, 8, 2.5, 1.2, b.minZ + 2.2, { distance: 9, flicker: 0.5 });
-    k.sign(['200°', 'THE OVEN HOWLS'], 2.5, 2.8, b.minZ + 1.25, { w: 2.2, h: 0.6, opts: { bg: '#000', fg: '#ff6a10' } });
+    k.occluder(k.sign(['200°', 'THE OVEN HOWLS'], 2.5, 2.8, b.minZ + 1.25, { w: 2.2, h: 0.6, opts: { bg: '#000', fg: '#ff6a10' } }), { side: 'n' });
     // altar table with THE HAM
     k.box(3, 0.9, 1.6, mat(0x3a1a0a), 0.5, 0, 0);
     k.box(3.2, 0.05, 1.8, mat(0xf4efe6), 0.5, 0.9, 0, { collide: false });
@@ -118,8 +118,8 @@ export const bakery = {
     k.sign(['MERRY', 'OR ELSE'], -4.2, 2.6, b.minZ + 0.2, { w: 3, h: 1.1, opts: { bg: '#fff6ec', fg: '#a00', border: '#a00', drip: true } });
     k.sign(['40,000 BAKED', 'ICED WITH TEETH'], 0, 1.3, b.maxZ - 0.3, { w: 2.4, h: 0.7, rotY: Math.PI, opts: {} });
     // big oven + cooling racks
-    k.box(3, 2.6, 1.2, mat(0x5a3a2a), 0, 0, b.minZ + 0.6);
-    k.box(2.2, 1.2, 0.1, glow(0xff8a20, 2), 0, 0.5, b.minZ + 1.22, { collide: false });
+    k.occluder(k.box(3, 2.6, 1.2, mat(0x5a3a2a), 0, 0, b.minZ + 0.6), { side: 'n' });
+    k.occluder(k.box(2.2, 1.2, 0.1, glow(0xff8a20, 2), 0, 0.5, b.minZ + 1.22, { collide: false }), { side: 'n' });
     k.light(0xff8a30, 5, 0, 1.2, b.minZ + 2, { distance: 8, flicker: 0.3 });
     // music box on a pedestal, playing the carol
     k.cyl(0.4, 0.5, 1, mat(0xf4efe6), 5.5, 0, 3);
@@ -205,7 +205,7 @@ export const basement = {
     k.door({ id: 'kitchen', x: b.minX, z: -3, side: 'w', w: 1.6, to: 'kitchen', toDoor: 'cellar', label: 'Cellar stairs', sub: "Up to mom's kitchen", glowColor: 0xff7a20, signText: 'KITCHEN' });
     k.door({ id: 'crypt', x: -5, z: b.minZ, side: 'n', w: 1.8, to: 'church', toDoor: 'crypt', label: 'A tunnel to the crypt', sub: "Under St. Headbang's", glowColor: 0xff2020, signText: 'CRYPT' });
     k.spawn('start', 6, -5);
-    k.room({ wallMat: wallTex(stoneTex('#2a2224')), h: 3, trim: null });
+    k.room({ wallMat: wallTex(stoneTex('#6a5a5c')), h: 3, trim: null });
     // red snow drifting in through cracks
     for (let i = 0; i < 6; i++) k.decal(stainTex('blood'), 1.5 + (i % 3), 1.5 + (i % 3), -6 + i * 2.4, -1 + Math.sin(i * 3) * 4, { rot: i });
     // the rotten sleigh with a skeleton reindeer
@@ -327,7 +327,7 @@ export const church = {
     const k = new ZoneKit(this), b = this.bounds;
     k.floor(stoneTex('#4a4248'), b.minX, b.maxX, b.minZ, b.maxZ);
     k.door({ id: 'street', x: b.minX, z: 6, side: 'w', w: 2.2, to: 'street', toDoor: 'church', label: 'Church doors', sub: 'Elm Street', glowColor: 0x6090ff, signText: 'OUT' });
-    k.door({ id: 'crypt', x: -6.5, z: b.minZ, side: 'n', w: 1.6, to: 'basement', toDoor: 'crypt', label: 'Crypt stairs', sub: 'Track 6: Jingle Bells, Death Awaits', glowColor: 0xaa0000, signText: 'CRYPT' });
+    k.door({ id: 'crypt', x: -7.3, z: b.minZ, side: 'n', w: 1.6, to: 'basement', toDoor: 'crypt', label: 'Crypt stairs', sub: 'Track 6: Jingle Bells, Death Awaits', glowColor: 0xaa0000, signText: 'CRYPT' });
     k.spawn('start', -6, 6);
     k.room({ wallMat: wallTex(stoneTex('#5a5258')), h: 5, trim: mat(0x2a2a30) });
     // pews
@@ -365,7 +365,7 @@ export const church = {
       const w = figure(k, -2 + i * 1.2, 9 - (i % 2) * 0.8, { body: [0x6a2a8a, 0xb08a20, 0x2a4a8a][i], head: 0xc89070, s: 1, hat: 0xd9a441 });
       const ph = i * 1.7; k.update((dt, t) => { w.rotation.x = Math.sin(t * 9 + ph) * 0.3; w.position.y = Math.max(0, Math.sin(t * 9 + ph)) * 0.25; });
     }
-    for (const x of [-6, 6]) k.at(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3), glow(0xff1a1a, 1.4)), x, 3, b.minZ + 0.2);
+    for (const x of [-4.4, 4.4]) k.at(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3), glow(0xff1a1a, 1.4)), x, 3, b.minZ + 0.2);
     k.sign(['MERRY CHRISTMAS', "YOU'RE ALL FUCKING DEAD"], 0, 0.7, -5.38, { w: 2.8, h: 0.6, opts: { bg: '#fff', fg: '#900', border: '#900', font: 'Georgia, serif' }, emissive: 0.3 });
     k.ambient(0x907080, 0x302020, 1.1);
     k.sun(0xff8080, 0.4, [4, 14, 8]);
