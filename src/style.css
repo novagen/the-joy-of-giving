@@ -1,0 +1,47 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color: #f3e6d0;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif; user-select: none; -webkit-user-select: none; }
+#app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#zone-name { position: absolute; top: 14px; left: 18px; font: 900 22px/1.1 Impact, "Arial Black", sans-serif;
+  letter-spacing: 1px; color: #ffd9a0; text-shadow: 0 0 6px #900, 2px 2px 0 #300; }
+#zone-name small { display: block; font: 700 13px "Trebuchet MS", sans-serif; color: #ff6a5a; letter-spacing: 2px; text-transform: uppercase; }
+#help { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); font-size: 13px; opacity: .75;
+  background: rgba(20,0,0,.55); padding: 6px 12px; border-radius: 6px; white-space: nowrap; }
+#swap-btn { position: absolute; top: 14px; right: 18px; pointer-events: auto; cursor: pointer;
+  background: #3a0505; color: #ffd9a0; border: 2px solid #a01818; border-radius: 6px; padding: 8px 12px;
+  font: 700 14px "Trebuchet MS", sans-serif; }
+#swap-btn:hover { background: #5a0a0a; }
+#tooltip { position: absolute; display: none; transform: translate(-50%, -140%); background: rgba(15,0,0,.85);
+  border: 1px solid #c33; color: #ffe; padding: 5px 10px; border-radius: 4px; font: 700 14px "Trebuchet MS"; white-space: nowrap; }
+#tooltip small { display: block; color: #f99; font-weight: 400; font-size: 12px; }
+#bubble { position: absolute; display: none; transform: translate(-50%, -100%); max-width: 280px; background: #fff8ec; color: #1a0000;
+  padding: 7px 11px; border-radius: 12px; font: 700 14px "Comic Sans MS", "Trebuchet MS", sans-serif; text-align: center;
+  box-shadow: 3px 3px 0 #600; }
+#bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; border: 9px solid transparent; border-bottom: 0; border-top-color: #fff8ec; transform: translateX(-50%); }
+#doorlist { position: absolute; top: 70px; left: 18px; display: none; background: rgba(15,0,0,.8); border: 1px solid #a22;
+  padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.6; }
+#doorlist b { color: #ffd9a0; }
+#fade { position: fixed; inset: 0; background: #000; opacity: 1; pointer-events: none; transition: opacity .45s;
+  display: flex; align-items: center; justify-content: center; }
+#card { text-align: center; opacity: 0; transition: opacity .3s; }
+#card.show { opacity: 1; }
+#card-track { font: 700 16px "Trebuchet MS"; letter-spacing: 6px; color: #ff5a4a; text-transform: uppercase; }
+#card-title { font: 900 54px/1 Impact, "Arial Black", sans-serif; color: #ffe3b8; text-shadow: 0 0 18px #b00, 3px 3px 0 #400; margin: 8px 0; }
+#card-sub { font: italic 18px Georgia, serif; color: #d8c0a0; }
+#splash { position: fixed; inset: 0; background: radial-gradient(ellipse at center, #3a0606 0%, #0a0000 70%);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; }
+#splash.gone { display: none; }
+#splash .logo { font: 900 64px/1 Impact, "Arial Black", sans-serif; color: #e8dcc0; letter-spacing: 4px;
+  text-shadow: 0 6px 0 #9a0000, 0 12px 14px #000; }
+#splash .presents { font: italic 18px Georgia, serif; margin: 8px 0 4px; color: #c9a; }
+#splash .game { font: 900 46px Impact, "Arial Black", sans-serif; color: #ff3b2e; text-shadow: 0 0 20px #f00; }
+#splash .tag { margin: 14px 20px 28px; color: #d9c4a8; max-width: 560px; }
+#splash .pick { letter-spacing: 4px; text-transform: uppercase; color: #f77; margin-bottom: 12px; font-weight: 700; }
+#splash .heroes { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+#splash button { cursor: pointer; background: #250303; color: #ffe0b0; border: 2px solid #b11; border-radius: 8px;
+  padding: 14px 22px; font: 900 22px Impact, "Arial Black", sans-serif; letter-spacing: 1px; min-width: 220px; }
+#splash button small { display: block; font: 400 13px "Trebuchet MS", sans-serif; color: #e9a; letter-spacing: 0; margin-top: 4px; }
+#splash button:hover { background: #4a0606; transform: scale(1.04); }
+@media (max-width: 700px) { #help { font-size: 11px; white-space: normal; width: 92%; text-align: center; }
+  #card-title { font-size: 34px; } #splash .logo { font-size: 40px; } #splash .game { font-size: 30px; } }

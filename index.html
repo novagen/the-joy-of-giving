@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>The Joy of Giving</title>
+  <meta name="claude:search" content="A crude, adults-only Christmas parody action RPG in the browser, viewed from a Diablo-style isometric camera. You walk a low-poly hero around a festive, grimy home town, a living room with a ruined carpet, and themed rooms behind glowing doors. Dark red and snowy night palette with blinking Christmas lights." />
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="app"></div>
+  <div id="hud">
+    <div id="zone-name"></div>
+    <div id="help">
+      <b>Click</b> to walk · <b>WASD</b> to move · <b>Wheel</b> to zoom · <b>C</b> swap hero · <b>M</b> map of doors
+    </div>
+    <button id="swap-btn" title="Swap hero (C)"></button>
+    <div id="tooltip"></div>
+    <div id="bubble"></div>
+    <div id="doorlist"></div>
+  </div>
+  <div id="fade"><div id="card"><div id="card-track"></div><div id="card-title"></div><div id="card-sub"></div></div></div>
+  <div id="splash">
+    <div class="logo">GINGERDREAD</div>
+    <div class="presents">presents</div>
+    <div class="game">THE JOY OF GIVING</div>
+    <div class="tag">Vomiting glögg on mom's carpet: the game. Nothing to kill yet. Just walk around and feel bad.</div>
+    <div class="pick">Pick your idiot</div>
+    <div class="heroes">
+      <button data-hero="singer">The Singer<small>lead growler, 0% body fat goals</small></button>
+      <button data-hero="kandy">Kandy Pain<small>featured artist, brings her own whip</small></button>
+    </div>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
