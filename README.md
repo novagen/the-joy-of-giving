@@ -20,8 +20,19 @@ npm run dev        # http://localhost:5173
 
 ## Builds
 
-- `npm run build` writes `dist/` with relative paths (any static host, e.g. GitHub Pages)
+- `npm run build` writes `dist/` with relative paths (any static host)
 - `npm run build:single` writes `dist-single/index.html`, one self-contained file
+
+## Deploy
+
+GitHub Actions (`.github/workflows/firebase-hosting.yml`) builds and deploys to Firebase Hosting
+(project `stupid-game-9feff`):
+
+- Push to `main` deploys the live site.
+- Every PR gets a temporary preview URL (expires after 7 days), posted as a PR comment.
+
+It needs the repo secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account
+with the **Firebase Hosting Admin** and **API Keys Viewer** roles. Manual deploy: `npm run build && npx firebase-tools deploy --only hosting`.
 
 ## The world
 

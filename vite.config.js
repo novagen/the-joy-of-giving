@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// `npm run build` -> dist/ (relative paths, works on GitHub Pages or any static host)
+// `npm run build` -> dist/ (relative paths, works on Firebase Hosting or any static host)
 // `npm run build:single` -> dist-single/index.html, one self-contained file
 export default defineConfig(({ mode }) => ({
   base: './',
