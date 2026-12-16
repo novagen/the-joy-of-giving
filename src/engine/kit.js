@@ -1,0 +1,401 @@
+import * as THREE from 'three';
+import { signTex, rand, rr } from './textures.js';
+
+// ZoneKit: a little builder each zone uses to place geometry, colliders,
+// doors, lights and per-frame updaters. Units are metres, y is up.
+
+const matCache = new Map();
+export function mat(color, opts = {}) {
+  const key = color + JSON.stringify(opts, (k, v) => (v && v.isTexture ? v.uuid : v));
+  if (!matCache.has(key)) {
+    matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, flatShading: true, ...opts }));
+  }
+  return matCache.get(key);
+}
+export const glow = (color, intensity = 2) =>
+  new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: intensity, flatShading: true });
+
+const DIRS = {
+  n: { nx: 0, nz: 1 }, // door on the north (-z) wall, walk north (-z) into it, room interior is +z of it
+  s: { nx: 0, nz: -1 },
+  w: { nx: 1, nz: 0 },
+  e: { nx: -1, nz: 0 },
+};
+
+export class ZoneKit {
+  constructor(def) {
+    this.def = def;
+    this.group = new THREE.Group();
+    this.colliders = [];
+    this.doors = [];
+    this.spawns = {};
+    this.updaters = [];
+    this.bounds = def.bounds; // {minX,maxX,minZ,maxZ}
+    this.blinkMats = [];
+  }
+
+  add(o) { this.group.add(o); return o; }
+  at(o, x, y, z) { o.position.set(x, y, z); return this.add(o); }
+  update(fn) { this.updaters.push(fn); }
+
+  collider(minX, maxX, minZ, maxZ) { this.colliders.push({ minX, maxX, minZ, maxZ }); }
+
+  // Box with its BOTTOM at y.
+  box(w, h, d, material, x, y, z, { collide = true, rotY = 0, shadow = true, pad = 0 } = {}) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+    m.position.set(x, y + h / 2, z);
+    m.rotation.y = rotY;
+    m.castShadow = shadow; m.receiveShadow = true;
+    this.add(m);
+    if (collide && y < 1.6) {
+      const c = Math.abs(Math.cos(rotY)), s = Math.abs(Math.sin(rotY));
+      const hx = (w * c + d * s) / 2 + pad, hz = (w * s + d * c) / 2 + pad;
+      this.collider(x - hx, x + hx, z - hz, z + hz);
+    }
+    return m;
+  }
+
+  cyl(rTop, rBot, h, material, x, y, z, { seg = 10, collide = true, shadow = true } = {}) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, seg), material);
+    m.position.set(x, y + h / 2, z);
+    m.castShadow = shadow; m.receiveShadow = true;
+    this.add(m);
+    if (collide && y < 1.6) { const r = Math.max(rTop, rBot) * 0.9; this.collider(x - r, x + r, z - r, z + r); }
+    return m;
+  }
+
+  sphere(r, material, x, y, z, { seg = 10, collide = false, shadow = true } = {}) {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(6, seg - 2)), material);
+    m.position.set(x, y, z);
+    m.castShadow = shadow;
+    this.add(m);
+    if (collide) this.collider(x - r * 0.9, x + r * 0.9, z - r * 0.9, z + r * 0.9);
+    return m;
+  }
+
+  cone(r, h, material, x, y, z, { seg = 8, collide = false } = {}) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, seg), material);
+    m.position.set(x, y + h / 2, z);
+    m.castShadow = true;
+    this.add(m);
+    if (collide) this.collider(x - r * 0.7, x + r * 0.7, z - r * 0.7, z + r * 0.7);
+    return m;
+  }
+
+  // Flat decal on the floor (e.g. carpet, stains)
+  decal(tex, w, d, x, z, { y = 0.01, rot = 0, opacity = 1, transparent = true } = {}) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+      new THREE.MeshStandardMaterial({ map: tex, transparent, opacity, roughness: 0.95, depthWrite: !transparent, polygonOffset: true, polygonOffsetFactor: -1 }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = rot;
+    m.position.set(x, y, z);
+    m.receiveShadow = true;
+    return this.add(m);
+  }
+
+  floor(tex, minX, maxX, minZ, maxZ, { color = 0xffffff, y = 0 } = {}) {
+    const w = maxX - minX, d = maxZ - minZ;
+    if (tex && tex.repeat) tex.repeat.set(w / 4, d / 4);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tex, color, roughness: 0.9 }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((minX + maxX) / 2, y, (minZ + maxZ) / 2);
+    m.receiveShadow = true;
+    return this.add(m);
+  }
+
+  // A vertical sign plane. facing: rotation about y. Default faces +z (towards camera side).
+  sign(text, x, y, z, { w = 3, h = 0.9, rotY = 0, opts = {}, emissive = 0.6 } = {}) {
+    const tex = signTex(text, { w: 512, h: Math.round(512 * h / w), ...opts });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: emissive, transparent: !opts.bg && opts.bg !== undefined, roughness: 0.8 }));
+    m.position.set(x, y, z); m.rotation.y = rotY;
+    return this.add(m);
+  }
+
+  picture(tex, x, y, z, w, h, rotY = 0) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }));
+    m.position.set(x, y, z); m.rotation.y = rotY;
+    return this.add(m);
+  }
+
+  // Point light with optional flicker
+  light(color, intensity, x, y, z, { distance = 12, flicker = 0, decay = 1.6 } = {}) {
+    const l = new THREE.PointLight(color, intensity, distance, decay);
+    l.position.set(x, y, z);
+    this.add(l);
+    if (flicker) {
+      const base = intensity, ph = rand() * 10;
+      this.update((dt, t) => { l.intensity = base * (1 - flicker / 2 + flicker * (0.5 + 0.5 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph * 2))); });
+    }
+    return l;
+  }
+
+  // Sun/moon with shadows sized to the zone
+  sun(color, intensity, dir = [8, 14, 6]) {
+    const b = this.bounds;
+    const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+    const l = new THREE.DirectionalLight(color, intensity);
+    l.position.set(cx + dir[0], dir[1], cz + dir[2]);
+    l.target.position.set(cx, 0, cz);
+    l.castShadow = true;
+    const half = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / 2 + 4;
+    Object.assign(l.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 1, far: 80 });
+    const res = half > 30 ? 4096 : 2048;
+    l.shadow.mapSize.set(res, res);
+    l.shadow.bias = -0.0008; l.shadow.normalBias = 0.03;
+    this.add(l); this.add(l.target);
+    return l;
+  }
+
+  ambient(sky, ground, intensity) { this.add(new THREE.HemisphereLight(sky, ground, intensity)); }
+
+  // Christmas light string between points (array of [x,y,z]).
+  lights(points, { spacing = 0.45, size = 0.06, colors = [0xff2020, 0x20ff40, 0x3060ff, 0xffc020] } = {}) {
+    if (!this.blinkMats.length) {
+      this.blinkMats = colors.map((c) => glow(c, 2.5));
+      const mats = this.blinkMats;
+      this.update((dt, t) => mats.forEach((m, i) => { m.emissiveIntensity = Math.sin(t * 3 + i * 1.7) > -0.3 ? 2.8 : 0.3; }));
+    }
+    const geo = new THREE.SphereGeometry(size, 6, 4);
+    let k = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = new THREE.Vector3(...points[i]), b = new THREE.Vector3(...points[i + 1]);
+      const n = Math.max(1, Math.floor(a.distanceTo(b) / spacing));
+      for (let j = 0; j < n; j++) {
+        const p = a.clone().lerp(b, j / n);
+        p.y -= Math.sin((j / n) * Math.PI) * 0.15; // sag
+        const m = new THREE.Mesh(geo, this.blinkMats[k++ % this.blinkMats.length]);
+        m.position.copy(p); this.add(m);
+      }
+    }
+  }
+
+  /*
+   * Doors / passages.
+   * side: which wall the door sits in (n = -z wall, s = +z, w = -x, e = +x) or 'floor'.
+   * The player walks INTO the door from the room interior. Arriving here, they spawn
+   * just inside the room in front of it.
+   */
+  door({ id, x, z, side = 'n', w = 2, to, toDoor, label, sub = '', style = 'frame', color = 0x220000, glowColor = 0xff3010, h = 2.6, sign = true, signText = null, signOpts = {} }) {
+    const d = side === 'floor' ? { nx: 0, nz: 1 } : DIRS[side];
+    const door = { id, x, z, side, w, to, toDoor, label, sub };
+    if (side === 'n' || side === 's') {
+      door.rect = d.nz > 0 ? { minX: x - w / 2, maxX: x + w / 2, minZ: z - 1, maxZ: z + 1.1 } : { minX: x - w / 2, maxX: x + w / 2, minZ: z - 1.1, maxZ: z + 1 };
+      // block walking through and out of the world
+      this.collider(x - w / 2 - 0.2, x + w / 2 + 0.2, z - d.nz * 1.0 - 0.15, z - d.nz * 1.0 + 0.15);
+    } else if (side === 'w' || side === 'e') {
+      door.rect = d.nx > 0 ? { minX: x - 1, maxX: x + 1.1, minZ: z - w / 2, maxZ: z + w / 2 } : { minX: x - 1.1, maxX: x + 1, minZ: z - w / 2, maxZ: z + w / 2 };
+      this.collider(x - d.nx * 1.0 - 0.15, x - d.nx * 1.0 + 0.15, z - w / 2 - 0.2, z + w / 2 + 0.2);
+    } else { // floor hatch
+      door.rect = { minX: x - w / 2, maxX: x + w / 2, minZ: z - w / 2, maxZ: z + w / 2 };
+    }
+    door.spawn = side === 'floor' ? { x, z: z + w / 2 + 0.9 } : { x: x + d.nx * 1.7, z: z + d.nz * 1.7 };
+    door.target = side === 'floor' ? { x, z } : { x: x + d.nx * 0.8, z: z + d.nz * 0.8 };
+    this.doors.push(door);
+    this.spawns[id] = door.spawn;
+
+    // visuals
+    const rotY = side === 'n' ? 0 : side === 's' ? Math.PI : side === 'w' ? Math.PI / 2 : -Math.PI / 2;
+    const g = new THREE.Group();
+    g.position.set(x, 0, z); g.rotation.y = rotY;
+    if (side === 'floor') {
+      const hatch = new THREE.Mesh(new THREE.BoxGeometry(w, 0.06, w), mat(0x2a1a10));
+      hatch.position.y = 0.03; hatch.receiveShadow = true; g.add(hatch);
+      const hole = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.8, w * 0.8), glow(glowColor, 1.2));
+      hole.rotation.x = -Math.PI / 2; hole.position.y = 0.065; g.add(hole);
+      door.glowMesh = hole;
+    } else if (style !== 'none') {
+      const frameMat = mat(style === 'frame' ? 0x3a2414 : color);
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.25, h, 0.35), frameMat); postL.position.set(-w / 2 - 0.12, h / 2, 0);
+      const postR = postL.clone(); postR.position.x = w / 2 + 0.12;
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 0.3, 0.35), frameMat); lintel.position.set(0, h + 0.15, 0);
+      [postL, postR, lintel].forEach((m) => { m.castShadow = true; g.add(m); });
+      const portal = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.55 }));
+      portal.position.set(0, h / 2, -0.12); g.add(portal);
+      const dark = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0x050000 }));
+      dark.position.set(0, h / 2, -0.3); g.add(dark);
+      door.glowMesh = portal;
+    }
+    const ph = rand() * 6;
+    if (door.glowMesh) this.update((dt, t) => {
+      const m = door.glowMesh.material;
+      if (m.opacity !== undefined && m.transparent) m.opacity = 0.35 + 0.25 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph));
+      else if (m.emissiveIntensity !== undefined) m.emissiveIntensity = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(t * 2.5 + ph));
+    });
+    if (sign && side !== 'floor') {
+      const tex = signTex(signText || label.toUpperCase(), { w: 512, h: 128, drip: true, ...signOpts });
+      const s = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(w + 0.6, 2.4), Math.max(w + 0.6, 2.4) / 4),
+        new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.5 }));
+      s.position.set(0, h + 0.7, 0.2); g.add(s);
+    }
+    this.add(g);
+    return door;
+  }
+
+  spawn(id, x, z) { this.spawns[id] = { x, z }; }
+
+  /*
+   * Room: four walls on the bounds with gaps for doors. Walls on the camera side
+   * (south +z, east +x) are cut down so you can see in, Diablo/Sims style.
+   */
+  room({ wallMat, h = 3.4, low = 0.55, t = 0.35, trim = null } = {}) {
+    const b = this.bounds;
+    const gaps = { n: [], s: [], w: [], e: [] };
+    for (const d of this.doors) if (gaps[d.side]) gaps[d.side].push(d.side === 'n' || d.side === 's' ? [d.x - d.w / 2, d.x + d.w / 2] : [d.z - d.w / 2, d.z + d.w / 2]);
+    const run = (a0, a1, list) => { // split [a0,a1] by gaps
+      list.sort((p, q) => p[0] - q[0]);
+      const segs = []; let cur = a0;
+      for (const [g0, g1] of list) { if (g0 > cur) segs.push([cur, g0]); cur = Math.max(cur, g1); }
+      if (cur < a1) segs.push([cur, a1]);
+      return segs;
+    };
+    const wall = (horiz, fixed, a0, a1, height) => {
+      const len = a1 - a0; if (len < 0.05) return;
+      const mid = (a0 + a1) / 2;
+      if (horiz) this.box(len, height, t, wallMat, mid, 0, fixed);
+      else this.box(t, height, len, wallMat, fixed, 0, mid);
+      if (trim && height > 1) {
+        if (horiz) this.box(len, 0.25, t + 0.06, trim, mid, 0, fixed, { collide: false });
+        else this.box(t + 0.06, 0.25, len, trim, fixed, 0, mid, { collide: false });
+      }
+    };
+    run(b.minX, b.maxX, gaps.n).forEach(([a, c]) => wall(true, b.minZ, a, c, h));
+    run(b.minX, b.maxX, gaps.s).forEach(([a, c]) => wall(true, b.maxZ, a, c, low));
+    run(b.minZ, b.maxZ, gaps.w).forEach(([a, c]) => wall(false, b.minX, a, c, h));
+    run(b.minZ, b.maxZ, gaps.e).forEach(([a, c]) => wall(false, b.maxX, a, c, low));
+    // corner posts
+    this.box(t, h, t, wallMat, b.minX, 0, b.minZ, { collide: false });
+  }
+
+  // Invisible boundary for outdoor zones
+  fence() {
+    const b = this.bounds;
+    this.collider(b.minX - 1, b.maxX + 1, b.minZ - 1, b.minZ);
+    this.collider(b.minX - 1, b.maxX + 1, b.maxZ, b.maxZ + 1);
+    this.collider(b.minX - 1, b.minX, b.minZ - 1, b.maxZ + 1);
+    this.collider(b.maxX, b.maxX + 1, b.minZ - 1, b.maxZ + 1);
+  }
+
+  // Falling snow inside bounds
+  snow(count = 1500, color = 0xffffff, speed = 1) {
+    const b = this.bounds;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { pos[i * 3] = rr(b.minX, b.maxX); pos[i * 3 + 1] = rr(0, 14); pos[i * 3 + 2] = rr(b.minZ, b.maxZ + 6); }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.add(pts);
+    this.update((dt, t) => {
+      for (let i = 0; i < count; i++) {
+        pos[i * 3 + 1] -= dt * speed * (0.8 + (i % 7) * 0.08);
+        pos[i * 3] += Math.sin(t + i) * dt * 0.3;
+        if (pos[i * 3 + 1] < 0) pos[i * 3 + 1] = 14;
+      }
+      geo.attributes.position.needsUpdate = true;
+    });
+  }
+
+  finish() {
+    return {
+      def: this.def,
+      group: this.group,
+      colliders: this.colliders,
+      doors: this.doors,
+      spawns: this.spawns,
+      bounds: this.bounds,
+      updaters: this.updaters,
+    };
+  }
+}
+
+// ---------- reusable props ----------
+
+export function xmasTree(kit, x, z, s = 1, { lights = true, star = true, dead = false } = {}) {
+  const green = mat(dead ? 0x4a4a2a : 0x1f5a2a);
+  kit.cyl(0.15 * s, 0.2 * s, 0.6 * s, mat(0x4a2a14), x, 0, z, { collide: true });
+  for (let i = 0; i < 4; i++) {
+    const r = (1.3 - i * 0.28) * s, y = (0.4 + i * 0.65) * s;
+    const c = kit.cone(r, 1.1 * s, green, x, y, z, { seg: 8 });
+    if (dead) c.rotation.z = (i - 1.5) * 0.12;
+  }
+  kit.collider(x - 0.9 * s, x + 0.9 * s, z - 0.9 * s, z + 0.9 * s);
+  if (star) kit.at(new THREE.Mesh(new THREE.OctahedronGeometry(0.22 * s), glow(0xffd040, 2)), x, 3.4 * s, z);
+  if (lights) {
+    const pts = [];
+    for (let a = 0; a < Math.PI * 7; a += 0.5) {
+      const y = 0.6 * s + a * 0.12 * s, r = (1.25 - a * 0.045) * s;
+      pts.push([x + Math.cos(a) * r, y, z + Math.sin(a) * r]);
+    }
+    kit.lights(pts, { spacing: 0.35 });
+  }
+  return { x, z };
+}
+
+export function present(kit, x, z, s = 0.5, color = 0xb01818, ribbon = 0xffd040) {
+  kit.box(s, s * 0.8, s, mat(color), x, 0, z, { collide: false });
+  kit.box(s * 1.02, s * 0.82, s * 0.15, mat(ribbon), x, 0, z, { collide: false, shadow: false });
+  kit.box(s * 0.15, s * 0.82, s * 1.02, mat(ribbon), x, 0, z, { collide: false, shadow: false });
+}
+
+export function candle(kit, x, y, z, light = false) {
+  kit.cyl(0.05, 0.05, 0.3, mat(0xf0e6c8), x, y, z, { collide: false, shadow: false });
+  const f = kit.sphere(0.045, glow(0xffa030, 3), x, y + 0.35, z, { shadow: false });
+  f.scale.y = 1.6;
+  if (light) kit.light(0xff9a40, 1.2, x, y + 0.6, z, { distance: 5, flicker: 0.5 });
+}
+
+export function snowman(kit, x, z, s = 1, { hat = true, evil = false } = {}) {
+  const w = mat(0xf2f6fa);
+  kit.sphere(0.6 * s, w, x, 0.55 * s, z, { collide: true });
+  kit.sphere(0.45 * s, w, x, 1.4 * s, z);
+  kit.sphere(0.32 * s, w, x, 2.05 * s, z);
+  kit.cone(0.06 * s, 0.4 * s, mat(0xff7a10), x, 2.05 * s, z + 0.3 * s).rotation.x = Math.PI / 2;
+  const eye = evil ? glow(0xff1010, 3) : mat(0x111111);
+  kit.sphere(0.05 * s, eye, x - 0.12 * s, 2.15 * s, z + 0.28 * s);
+  kit.sphere(0.05 * s, eye, x + 0.12 * s, 2.15 * s, z + 0.28 * s);
+  if (hat) {
+    kit.cyl(0.4 * s, 0.4 * s, 0.04 * s, mat(0x111111), x, 2.3 * s, z, { collide: false });
+    kit.cyl(0.25 * s, 0.25 * s, 0.5 * s, mat(0x111111), x, 2.32 * s, z, { collide: false });
+  }
+}
+
+export function lamppost(kit, x, z, color = 0xffb060) {
+  kit.cyl(0.08, 0.12, 4, mat(0x1a1a1a), x, 0, z);
+  kit.box(0.5, 0.35, 0.5, glow(color, 1.5), x, 4, z, { collide: false, shadow: false });
+  kit.light(color, 6, x, 3.8, z, { distance: 11 });
+}
+
+export function car(kit, x, z, color = 0x6a1a1a, rotY = 0) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(4, 0.8, 1.8), mat(color)); body.position.y = 0.6;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.7, 1.6), mat(color)); top.position.set(-0.2, 1.35, 0);
+  const snowTop = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.15, 1.65), mat(0xf0f4f8)); snowTop.position.set(-0.2, 1.75, 0);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.45, 1.5), mat(0x223040, { roughness: 0.2 })); win.position.set(-0.2, 1.38, 0);
+  g.add(body, top, snowTop, win);
+  for (const [wx, wz] of [[-1.3, 0.85], [1.3, 0.85], [-1.3, -0.85], [1.3, -0.85]]) {
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.25, 10), mat(0x111111));
+    wh.rotation.x = Math.PI / 2; wh.position.set(wx, 0.35, wz); g.add(wh);
+  }
+  g.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+  kit.add(g);
+  const c = Math.abs(Math.cos(rotY)), s = Math.abs(Math.sin(rotY));
+  const hx = (4 * c + 1.8 * s) / 2, hz = (4 * s + 1.8 * c) / 2;
+  kit.collider(x - hx, x + hx, z - hz, z + hz);
+}
+
+// A block-headed person-ish figure used for statues, gingerbread men, toy soldiers etc. Pure decoration.
+export function figure(kit, x, z, { body = 0x8a5a2a, head = null, s = 1, rotY = 0, hat = null, eyes = 0x111111 } = {}) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; g.scale.setScalar(s);
+  const bm = mat(body), hm = mat(head ?? body);
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.25), bm); legs.position.y = 0.35;
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.3), bm); torso.position.y = 1.05;
+  const arms = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.2, 0.22), bm); arms.position.y = 1.25;
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), hm); hd.position.y = 1.65;
+  const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), typeof eyes === 'number' ? mat(eyes) : eyes); e1.position.set(-0.1, 1.7, 0.24);
+  const e2 = e1.clone(); e2.position.x = 0.1;
+  g.add(legs, torso, arms, hd, e1, e2);
+  if (hat) { const h = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 8), mat(hat)); h.position.y = 2.0; g.add(h); }
+  g.traverse((o) => { o.castShadow = true; });
+  kit.add(g);
+  kit.collider(x - 0.35 * s, x + 0.35 * s, z - 0.3 * s, z + 0.3 * s);
+  return g;
+}
