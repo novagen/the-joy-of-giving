@@ -228,14 +228,40 @@ export class ZoneKit {
       s.position.set(0, h + 0.7, 0.2); g.add(s);
     }
     this.add(g);
+    door.group = g;
     return door;
   }
 
   spawn(id, x, z) { this.spawns[id] = { x, z }; }
 
+  // Big things (buildings) that fade out when they stand between the camera and the hero.
+  occluder(obj) {
+    if (!this.occluders) {
+      this.occluders = [];
+      const ray = new THREE.Ray(), head = new THREE.Vector3(), hit = new THREE.Vector3();
+      this.update((dt, t, player, camera) => {
+        if (!camera || !player) return;
+        head.set(player.pos.x, 1.2, player.pos.z);
+        ray.origin.copy(head); ray.direction.copy(camera.position).sub(head).normalize();
+        const maxD = camera.position.distanceTo(head);
+        for (const o of this.occluders) {
+          const blocking = !!ray.intersectBox(o.box, hit) && hit.distanceTo(head) < maxD;
+          o.fade += ((blocking ? 0.22 : 1) - o.fade) * Math.min(1, dt * 8);
+          for (const m of o.mats) { m.opacity = o.fade; m.transparent = o.fade < 0.99; m.depthWrite = o.fade > 0.5; }
+        }
+      });
+    }
+    const mats = [];
+    obj.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); mats.push(m.material); } });
+    obj.updateMatrixWorld(true);
+    this.occluders.push({ box: new THREE.Box3().setFromObject(obj), mats, fade: 1 });
+    return obj;
+  }
+
   /*
-   * Room: four walls on the bounds with gaps for doors. Walls on the camera side
-   * (south +z, east +x) are cut down so you can see in, Diablo/Sims style.
+   * Room: four walls on the bounds with gaps for doors. Whichever walls face the
+   * camera are cut down so you can see in (Diablo/Sims style). This follows the
+   * camera as it rotates.
    */
   room({ wallMat, h = 3.4, low = 0.55, t = 0.35, trim = null } = {}) {
     const b = this.bounds;
@@ -248,22 +274,38 @@ export class ZoneKit {
       if (cur < a1) segs.push([cur, a1]);
       return segs;
     };
-    const wall = (horiz, fixed, a0, a1, height) => {
+    const walls = { n: [], s: [], w: [], e: [] };
+    const wall = (side, horiz, fixed, a0, a1) => {
       const len = a1 - a0; if (len < 0.05) return;
       const mid = (a0 + a1) / 2;
-      if (horiz) this.box(len, height, t, wallMat, mid, 0, fixed);
-      else this.box(t, height, len, wallMat, fixed, 0, mid);
-      if (trim && height > 1) {
+      walls[side].push(horiz ? this.box(len, h, t, wallMat, mid, 0, fixed) : this.box(t, h, len, wallMat, fixed, 0, mid));
+      if (trim) {
         if (horiz) this.box(len, 0.25, t + 0.06, trim, mid, 0, fixed, { collide: false });
         else this.box(t + 0.06, 0.25, len, trim, fixed, 0, mid, { collide: false });
       }
     };
-    run(b.minX, b.maxX, gaps.n).forEach(([a, c]) => wall(true, b.minZ, a, c, h));
-    run(b.minX, b.maxX, gaps.s).forEach(([a, c]) => wall(true, b.maxZ, a, c, low));
-    run(b.minZ, b.maxZ, gaps.w).forEach(([a, c]) => wall(false, b.minX, a, c, h));
-    run(b.minZ, b.maxZ, gaps.e).forEach(([a, c]) => wall(false, b.maxX, a, c, low));
-    // corner posts
-    this.box(t, h, t, wallMat, b.minX, 0, b.minZ, { collide: false });
+    run(b.minX, b.maxX, gaps.n).forEach(([a, c]) => wall('n', true, b.minZ, a, c));
+    run(b.minX, b.maxX, gaps.s).forEach(([a, c]) => wall('s', true, b.maxZ, a, c));
+    run(b.minZ, b.maxZ, gaps.w).forEach(([a, c]) => wall('w', false, b.minX, a, c));
+    run(b.minZ, b.maxZ, gaps.e).forEach(([a, c]) => wall('e', false, b.maxX, a, c));
+    for (const d of this.doors) if (d.group && walls[d.side]) walls[d.side].push(d.group);
+    const OUT = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
+    const cut = { n: 1, s: 1, w: 1, e: 1 };
+    const lowS = low / h;
+    this.update((dt, t2, player, camera) => {
+      if (!camera || !player) return;
+      const cx = camera.position.x - player.pos.x, cz = camera.position.z - player.pos.z;
+      const len = Math.hypot(cx, cz) || 1;
+      for (const side in walls) {
+        const facing = (OUT[side][0] * cx + OUT[side][1] * cz) / len > 0.2;
+        const target = facing ? lowS : 1;
+        cut[side] += (target - cut[side]) * Math.min(1, dt * 8);
+        for (const m of walls[side]) {
+          m.scale.y = cut[side];
+          if (m.isMesh) m.position.y = (h * cut[side]) / 2;
+        }
+      }
+    });
   }
 
   // Invisible boundary for outdoor zones

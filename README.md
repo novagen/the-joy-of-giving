@@ -13,6 +13,7 @@ npm run dev        # http://localhost:5173
 ```
 
 - **Click** (or hold) to walk, **WASD / arrows** to move, **mouse wheel** to zoom
+- **Right-drag** or **Q / E** rotates the camera. Walls and buildings in the way cut away or fade
 - **C** swaps hero (The Singer / Kandy Pain), **M** lists the ways out of the current area
 - Walk into a glowing doorway to go through it
 - Debug: `?hero=kandy&zone=street` skips the splash and starts in a zone
@@ -24,7 +25,8 @@ npm run dev        # http://localhost:5173
 
 ## The world
 
-Hubs: **Mom's living room** (THE carpet, THE stain, the giant rooster) and **Elm Street** outside.
+Hubs: **Mom's living room** (THE carpet, THE stain, the giant rooster) and **Home Town** outside: a small
+snowed-in town around a square with a giant tree, glögg stall, signpost, and mom's house down the lane.
 Every other area is a stub for one album track:
 
 | Track | Area | Way in |
