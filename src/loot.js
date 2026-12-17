@@ -30,3 +30,158 @@ export function makeGlogg() {
   };
   return g;
 }
+
+// ---------- loot: junk and healing items that go into the bag ----------
+// kind 'heal': heal is a share of max health (so it still matters after levelling up).
+// kind 'junk': does nothing yet, it just sits in the bag being disgusting. Selling comes later.
+// icon: an emoji for the bag, model: what lies on the floor. zones: where it drops (none = anywhere).
+export const ITEM_RARITY = {
+  junk: { label: 'Junk', color: '#9a9488', hex: 0x9a9488 },
+  common: { label: 'Common', color: '#e8e0d0', hex: 0xe8e0d0 },
+  magic: { label: 'Magic', color: '#7aa0ff', hex: 0x6a90ff },
+  rare: { label: 'Rare', color: '#ffe04a', hex: 0xffd030 },
+};
+export const ITEMS = {
+  // ----- healing -----
+  glogg: { name: 'Mug of Glögg', kind: 'heal', heal: 0.35, rarity: 'common', icon: '🍷', model: 'mug', desc: 'Hot, red, spiced. Tastes exactly the same coming back up.' },
+  meatballs: { name: "Mom's Leftover Meatballs", kind: 'heal', heal: 0.2, rarity: 'common', icon: '🧆', model: 'bowl', desc: 'Been on the counter since the 19th. Builds character.' },
+  herring: { name: 'Pickled Herring (Questionable)', kind: 'heal', heal: 0.25, rarity: 'common', icon: '🐟', model: 'jar', desc: 'The jar is bulging. That means it is working.' },
+  brandybutter: { name: 'Brandy Butter, Eaten Raw', kind: 'heal', heal: 0.3, rarity: 'common', icon: '🧈', model: 'tub', desc: 'With a spoon. In the dark. Like a professional.' },
+  snaps: { name: 'Hip Flask of Snaps', kind: 'heal', heal: 0.55, rarity: 'magic', icon: '🥃', model: 'flask', desc: 'Grandpa\'s. Engraved "TO NOBODY, FROM NOBODY". 80% proof, 20% regret.' },
+  ham: { name: 'An Entire Christmas Ham', kind: 'heal', heal: 1, rarity: 'rare', icon: '🍖', model: 'ham', desc: 'You eat it in one go, bone and all. The family will never know.' },
+  // ----- junk, anywhere -----
+  coal: { name: 'Lump of Coal', kind: 'junk', icon: '🪨', desc: 'Your annual performance review.' },
+  tissue: { name: 'Festive Tissue, Used', kind: 'junk', icon: '🧻', desc: 'Has holly on it. Also something else on it.' },
+  mitten: { name: 'One Mitten, Damp', kind: 'junk', icon: '🧤', desc: 'Damp with what? Do not smell it. You smelled it.' },
+  bauble: { name: 'Smashed Bauble', kind: 'junk', icon: '🔴', desc: 'Grandma\'s. From 1962. You are going to hell.' },
+  minced: { name: 'Half a Mince Pie', kind: 'junk', icon: '🥧', desc: 'Somebody bit it, looked at it, and put it back.' },
+  fruitcake: { name: 'Regifted Fruitcake', kind: 'junk', icon: '🍰', desc: 'Has been regifted since 1974. Load-bearing.' },
+  sweater: { name: 'Crusty Christmas Jumper', kind: 'junk', icon: '🧶', desc: 'The reindeer is crusty. The whole reindeer.' },
+  lights: { name: 'Tangled Fairy Lights', kind: 'junk', icon: '💡', desc: 'Six metres of pure rage. One bulb is out.' },
+  elfear: { name: 'Elf Ear', kind: 'junk', icon: '👂', desc: 'Pointy. Warm. Still listening.' },
+  toenail: { name: "Santa's Toenail Clipping", kind: 'junk', icon: '🦶', desc: 'Yellow, thick, and curled like a sleigh runner.' },
+  condom: { name: 'Novelty Condom, Candy Cane', kind: 'junk', icon: '🍬', desc: 'Peppermint flavoured. Ribbed for her pleasure. Expired 2009.' },
+  // ----- junk, from one zone -----
+  receipt: { name: 'Four-Metre Receipt', kind: 'junk', icon: '🧾', zones: ['mall'], desc: '1x Waffle Iron. 1x Second Waffle Iron. 1x Divorce.' },
+  giftcard: { name: 'Gift Card (£0.00)', kind: 'junk', icon: '💳', zones: ['mall'], desc: 'It\'s the thought that counts. The thought was "fuck you".' },
+  beard: { name: 'Mall Santa Beard, Lice Included', kind: 'junk', icon: '🧔', zones: ['mall'], desc: 'The lice are also wearing tiny Santa hats.' },
+  giblets: { name: 'Bag of Giblets', kind: 'junk', icon: '🫀', zones: ['kitchen'], desc: 'Found inside the turkey. Found inside YOU later, probably.' },
+  baster: { name: 'Turkey Baster (Used, Don\'t Ask)', kind: 'junk', icon: '💉', zones: ['kitchen'], desc: 'Aunt Linda says it was for the turkey. Aunt Linda has no turkey.' },
+  gravyskin: { name: 'Gravy Skin', kind: 'junk', icon: '🟫', zones: ['kitchen'], desc: 'Peels off in one piece. Like a little brown blanket.' },
+  gingerhead: { name: 'Severed Gingerbread Head', kind: 'junk', icon: '🍪', zones: ['bakery'], desc: 'The icing eyes still follow you round the room.' },
+  gumdrop: { name: 'Gumdrop, Fluff-Coated', kind: 'junk', icon: '🍬', zones: ['bakery'], desc: 'Fell under the oven in 1998. Still chewy.' },
+  ballgag: { name: 'Candy Cane Ball Gag', kind: 'junk', icon: '🔴', zones: ['dungeon'], desc: 'Mrs Claus\' spare. Minty, with notes of drool.' },
+  cuffs: { name: 'Furry Handcuffs (Sticky)', kind: 'junk', icon: '⛓️', zones: ['dungeon'], desc: 'Red fur, white trim. The key is somewhere in an elf.' },
+  safeword: { name: 'Safe Word Card: "MISTLETOE"', kind: 'junk', icon: '🃏', zones: ['dungeon'], desc: 'Laminated. Has never once been used.' },
+  tassel: { name: 'Tinsel Nipple Tassel', kind: 'junk', icon: '✨', zones: ['dungeon'], desc: 'Just the one. The other one is on Rudolph.' },
+  teeth: { name: 'Jar of Floor Teeth', kind: 'junk', icon: '🦷', zones: ['basement'], desc: 'Collected from beneath the fucking floor. Some are still biting.' },
+  sock: { name: 'Haunted Stocking', kind: 'junk', icon: '🧦', zones: ['basement'], desc: 'Something inside it whispers your search history.' },
+  dentures: { name: 'Dentures (Still Chewing)', kind: 'junk', icon: '😬', zones: ['retirement'], desc: 'They will not stop. They will never stop.' },
+  bingocard: { name: 'Losing Bingo Card', kind: 'junk', icon: '🎱', zones: ['retirement'], desc: 'One number off. A woman was stabbed over this.' },
+  pad: { name: 'Incontinence Pad (Unused, Thank God)', kind: 'junk', icon: '🩹', zones: ['retirement'], desc: 'Unused. You checked. Why did you check?' },
+  peas: { name: 'Bag of Frozen Peas', kind: 'junk', icon: '🫛', zones: ['hoarfrost'], desc: 'For the swelling. All of the swelling.' },
+  yellowsnow: { name: 'Yellow Snow Cone', kind: 'junk', icon: '🍧', zones: ['hoarfrost'], desc: 'Lemon flavour. It is not lemon flavour.' },
+  wafer: { name: 'Bitten Communion Wafer', kind: 'junk', icon: '⚪', zones: ['church'], desc: 'Body of Christ, with a bite mark. Sorry, Jesus.' },
+  crosskey: { name: 'Upside-Down Crucifix Keyring', kind: 'junk', icon: '✝️', zones: ['church'], desc: 'Hail Santa. Opens nothing.' },
+  krampushorn: { name: "Krampus' Left Horn", kind: 'junk', rarity: 'rare', icon: '🐐', zones: ['nowhere'], desc: 'Proof. Nobody will believe you anyway.' },
+  hymnal: { name: 'Hymn Book, Pages Stuck Together', kind: 'junk', icon: '📕', zones: ['church'], desc: 'Stuck on "O Come All Ye Faithful". Of course it is.' },
+};
+for (const [id, it] of Object.entries(ITEMS)) { it.id = id; it.rarity ||= 'junk'; it.model ||= 'gift'; }
+
+// ---------- boss trophies ----------
+// One per zone boss, keyed by the boss's monster type (so it doesn't matter where the boss stands).
+// They don't take bag space. With all of them, the altar on the town square summons Krampus.
+ITEM_RARITY.unique = { label: 'Boss trophy', color: '#ff8a2a', hex: 0xff7a1a };
+export const TROPHIES = {
+  mallsanta: { name: "Mall Santa's Naughty List", icon: '📜', boss: 'Mall Santa', desc: 'Your name is on it. So is your mom. Underlined twice.' },
+  beast: { name: "The Beast's Wishbone", icon: '🦴', boss: 'THE BEAST', desc: 'Make a wish. Wish for antacids.' },
+  muffinking: { name: "The Muffin King's Crown", icon: '👑', boss: 'The Muffin King', desc: 'Made of muffin tops. Still warm. Still moist. Sorry.' },
+  dungeonmaster: { name: "The Head Elf's Golden Leash", icon: '🔗', boss: "Mrs Claus' Head Elf", desc: 'Mrs Claus wants it back. She can come and ask nicely. On her knees.' },
+  futureghost: { name: 'Your Own Tombstone, Pocket Size', icon: '🪦', boss: 'Ghost of Christmas Yet To Come', desc: 'Date of death: tomorrow. Cause: glögg.' },
+  jenkins: { name: "Jenkins' Golden Bedpan", icon: '🏆', boss: 'Old Man Jenkins', desc: 'Polished to a shine. Do not look inside. You looked inside.' },
+  rudolph: { name: "Rudolph's Nose", icon: '🔴', boss: 'Rudolph', desc: 'Still glowing. Still sniffling. Still warm.' },
+  satanclaus: { name: "Satan Claus' Sack", icon: '🎒', boss: 'Satan Claus', desc: 'Holds every soul on the naughty list. Smells of brimstone and cheap aftershave.' },
+};
+for (const [boss, t] of Object.entries(TROPHIES)) {
+  ITEMS['trophy_' + boss] = { ...t, id: 'trophy_' + boss, kind: 'trophy', bossType: boss, rarity: 'unique', model: 'trophy' };
+}
+export const trophyId = (bossType) => (TROPHIES[bossType] ? 'trophy_' + bossType : null);
+export const HEAL_DROPS = ['meatballs', 'herring', 'brandybutter', 'snaps'];
+export function junkFor(zoneId) { return Object.values(ITEMS).filter((i) => i.kind === 'junk' && (!i.zones || i.zones.includes(zoneId))).map((i) => i.id); }
+
+// the bag icon: the emoji on a little coloured backing
+const itemIcons = {};
+export function itemIcon(id) {
+  if (itemIcons[id]) return itemIcons[id];
+  const S = 96, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.font = `${S * 0.62}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,.8)'; g.shadowBlur = 6; g.shadowOffsetY = 2;
+  g.fillText(ITEMS[id].icon, S / 2, S * 0.54);
+  return (itemIcons[id] = c.toDataURL());
+}
+
+// What lies on the floor: a small model over a ring in its rarity colour. Junk is a battered present.
+const PAPERS = [0xb01020, 0x1a6a2a, 0x2040a0, 0xd0a020, 0x802080];
+let ip = null;
+export function makeItemDrop(id) {
+  const it = ITEMS[id], col = ITEM_RARITY[it.rarity].hex;
+  ip ||= { ring: new THREE.RingGeometry(0.22, 0.32, 20), box: new THREE.BoxGeometry(0.3, 0.22, 0.26), ribbon: std(0xf0e0a0, { metalness: 0.4, roughness: 0.3 }) };
+  const g = new THREE.Group(); g.name = 'item:' + id;
+  let mugObj = null;
+  const body = new THREE.Group(); g.add(body);
+  const m = (geo, mat, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; body.add(o); return o; };
+  switch (it.model) {
+    case 'mug': { mugObj = makeGlogg(); mugObj.children[1].visible = false; mugObj.scale.setScalar(0.8); body.add(mugObj); break; }
+    case 'bowl': {
+      m(new THREE.CylinderGeometry(0.2, 0.12, 0.12, 12), std(0xe8e0d0), 0, 0.06);
+      for (let i = 0; i < 6; i++) m(new THREE.SphereGeometry(0.06, 7, 5), std(0x6a3818, { roughness: 0.9 }), Math.cos(i) * 0.09, 0.13 + (i % 2) * 0.03, Math.sin(i * 1.7) * 0.08);
+      break;
+    }
+    case 'jar': {
+      m(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 12), std(0xd0e8c0, { transparent: true, opacity: 0.55, roughness: 0.1 }), 0, 0.13);
+      m(new THREE.CylinderGeometry(0.115, 0.115, 0.05, 12), std(0xc0a020, { metalness: 0.6 }), 0, 0.28);
+      for (let i = 0; i < 3; i++) m(new THREE.CapsuleGeometry(0.025, 0.12, 3, 6), std(0xc0c8d0, { metalness: 0.5, roughness: 0.3 }), (i - 1) * 0.045, 0.13, 0).rotation.z = 0.3 * (i - 1);
+      break;
+    }
+    case 'tub': {
+      m(new THREE.CylinderGeometry(0.13, 0.12, 0.12, 12), std(0xf0e8d0), 0, 0.06);
+      m(new THREE.CylinderGeometry(0.115, 0.115, 0.02, 12), std(0xffe080, { roughness: 0.3 }), 0, 0.12);
+      m(new THREE.BoxGeometry(0.03, 0.01, 0.22), std(0xc8ccd2, { metalness: 0.8 }), 0.03, 0.16, 0).rotation.x = 0.5;
+      break;
+    }
+    case 'flask': {
+      const f = m(new THREE.CylinderGeometry(0.11, 0.11, 0.3, 14), std(0xc8ccd2, { metalness: 0.9, roughness: 0.2 }), 0, 0.17); f.scale.z = 0.4;
+      m(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), std(0x303030), 0, 0.35);
+      break;
+    }
+    case 'ham': {
+      const h = m(new THREE.SphereGeometry(0.2, 12, 9), std(0xc0603a, { roughness: 0.5 }), 0, 0.17); h.scale.set(1.3, 0.9, 1);
+      m(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 7), std(0xf0ead8), 0.3, 0.2).rotation.z = Math.PI / 2;
+      for (let i = 0; i < 5; i++) m(new THREE.SphereGeometry(0.02, 5, 3), std(0x301008), Math.cos(i * 1.3) * 0.15, 0.3, Math.sin(i * 1.3) * 0.1); // cloves
+      break;
+    }
+    case 'trophy': { // a gold-wrapped present with a black bow, floating in a pillar of orange light
+      const gold = std(0xd9a441, { metalness: 0.8, roughness: 0.25, emissive: 0x402000 });
+      const b = m(new THREE.BoxGeometry(0.34, 0.34, 0.34), gold, 0, 0.3); b.rotation.set(0.3, 0.6, 0.2);
+      const k = std(0x141414, { roughness: 0.3 });
+      for (const r of [[0.36, 0.08, 0.35], [0.08, 0.36, 0.35]]) { const o = m(new THREE.BoxGeometry(...r), k, 0, 0.3); o.rotation.copy(b.rotation); }
+      const beamGeo = new THREE.CylinderGeometry(0.25, 0.38, 5, 14, 1, true); beamGeo.translate(0, 2.5, 0);
+      const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      g.add(beam);
+      break;
+    }
+    default: { // a squashed, torn present
+      const paper = std(PAPERS[Math.floor(Math.random() * PAPERS.length)], { roughness: 0.7 });
+      const b = m(ip.box, paper, 0, 0.11); b.rotation.set(0.12, 0.4, -0.08); b.scale.y = 0.8;
+      const r1 = m(new THREE.BoxGeometry(0.31, 0.19, 0.05), ip.ribbon, 0, 0.11); r1.rotation.copy(b.rotation);
+      const r2 = m(new THREE.BoxGeometry(0.05, 0.19, 0.27), ip.ribbon, 0, 0.11); r2.rotation.copy(b.rotation);
+    }
+  }
+  const ring = new THREE.Mesh(ip.ring, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
+  if (it.rarity !== 'junk') { const l = new THREE.PointLight(col, 1.6, 2.5, 1.5); l.position.y = 0.6; g.add(l); }
+  const ph = Math.random() * 6;
+  g.userData = { id, update(dt, t) { mugObj?.userData.update(dt, t); body.position.y = 0.05 + Math.sin(t * 2.5 + ph) * 0.03; body.rotation.y += dt * 0.8; ring.material.opacity = 0.4 + 0.2 * Math.sin(t * 3 + ph); } };
+  return g;
+}
