@@ -127,9 +127,9 @@ export const ENEMY_TYPES = {
     lines: ['Remember 1997? Mom does.', 'OooOOOoo... the carpet...'],
   },
   futureghost: {
-    name: 'Ghost of Christmas Yet To Come', model: 'ghost', family: 'fly', h: 2.6, hp: 100, dmg: [6, 11], walk: 1.0, run: 2.6, reach: 1.1, rate: 1.5, radius: 0.7, fx: 'ice', hover: 0.4,
-    paint: { Ghost_Main: 0x1a141e, Eye_White: 0xff3020 }, emissive: 0x300000,
-    lines: ['Your future: the carpet. Forever.', 'Jingle bells. DEATH AWAITS.'],
+    // modelled in Blender (tools/blender-bosses): dead Santa's hood, glowing eyes, beard of blood, fairy-light noose, the list
+    name: 'Ghost of Christmas Yet To Come', model: 'boss_futureghost', family: 'fly', h: 2.99, hp: 100, dmg: [6, 11], walk: 1.0, run: 2.6, reach: 1.1, rate: 1.5, radius: 0.7, fx: 'ice', hover: 0.4,
+    lines: ['Your future: the carpet. Forever.', 'Jingle bells. DEATH AWAITS.', 'Santa died tonight. He still has his list.'],
   },
   // ---------- 7: Wheels of Yule (the retirement home) ----------
   nana: {
@@ -151,10 +151,9 @@ export const ENEMY_TYPES = {
     paint: { Wizard_Main: 0x2a1a4a, Wizard_Secondary: 0xffd040 }, lines: ['B-4! B-4 you DIE!', 'Two fat ladies! EIGHTY-EIGHT!'],
   },
   jenkins: {
-    name: 'Old Man Jenkins', model: 'zombie_chubby', family: 'zombie', h: 2.3, hp: 120, dmg: [7, 12], walk: 0.6, run: 2.0, reach: 1.1, rate: 1.6, radius: 0.7, fx: 'blood',
-    remap: { [Z.skinChubby]: '#c0a898', [Z.shorts]: '#3a3a6a' },
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.12, 0)), h.size.x * 0.3, { color: 0x3a3a6a }); },
-    lines: ['Reindeer skull on the hood, because...', 'WHEELS OF YUUUULE!'],
+    // modelled in Blender (tools/blender-bosses): V8 wheelchair welded to his arse, gown, nappy, harpoon, flamethrower wreath
+    name: 'Old Man Jenkins', model: 'boss_jenkins', family: 'zombie', h: 2.89, hp: 120, dmg: [7, 12], walk: 0.6, run: 2.0, reach: 1.1, rate: 1.6, radius: 0.7, fx: 'blood',
+    lines: ['Reindeer skull on the hood, because...', 'WHEELS OF YUUUULE!', 'Come here, you little brats.', 'Now where did I put my teeth.'],
   },
   // ---------- 8: Hoarfrost (the frozen neighbour's) ----------
   yeti: {
@@ -172,10 +171,9 @@ export const ENEMY_TYPES = {
     lines: ['*howls Silent Night*'],
   },
   rudolph: {
-    name: 'Rudolph, the Red-Nosed Bastard', model: 'stag', family: 'deer', h: 3.1, hp: 150, dmg: [8, 13], walk: 1.0, run: 3.8, reach: 1.4, rate: 1.5, radius: 0.75, fx: 'blood', turn: 4,
-    paint: { Material: 0x5a3018 },
-    props: (g, k) => { const h = k.head(); k.ball(new V(h.center.x, h.box.min.y + h.size.y * 0.3, h.box.max.z), h.size.x * 0.14, 0xff1010, { glow: 3 }); },
-    lines: ["You'll go down in HISTORY.", 'All of the other reindeer... are DEAD.'],
+    // modelled in Blender (tools/blender-bosses): nuclear nose, machine guns, fairy lights and a thong in the antlers
+    name: 'Rudolph, the Red-Nosed Bastard', model: 'boss_rudolph', family: 'deer', h: 3.12, hp: 150, dmg: [8, 13], walk: 1.0, run: 3.8, reach: 1.4, rate: 1.5, radius: 0.75, fx: 'blood', turn: 4,
+    lines: ["You'll go down in HISTORY.", 'All of the other reindeer... are DEAD.', "It glows because it's NUCLEAR WASTE."],
   },
   // ---------- 9: Sleigh Bells of Slaughter (the church) ----------
   choirimp: {
@@ -197,29 +195,14 @@ export const ENEMY_TYPES = {
     lines: ['Fa la la la... SACRIFICE.', 'Deck the halls with YOUR INTESTINES.'],
   },
   satanclaus: {
-    name: 'Satan Claus', model: 'demon', family: 'big', h: 3.2, hp: 240, dmg: [10, 16], walk: 0.9, run: 2.6, reach: 1.6, rate: 1.6, radius: 0.85, fx: 'hellfire',
-    paint: { Demon_Main: 0xc0141c }, emissive: 0x200000,
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.15, -h.size.z * 0.05)), h.size.x * 0.3); k.beard(h.chin, h.size.x * 0.28); },
+    // modelled in Blender (tools/blender-bosses): coat, burning beard, cyborg eye, candy-cane scythe, organ sack
+    name: 'Satan Claus', model: 'boss_satanclaus', family: 'big', h: 3.58, hp: 240, dmg: [10, 16], walk: 0.9, run: 2.6, reach: 1.6, rate: 1.6, radius: 0.85, fx: 'hellfire',
     lines: ["He knows when you've been sleeping. He WATCHED.", 'HO HO HO. HELL. HELL. HELL.', 'Merry Christmas, motherfucker.'],
   },
   // ---------- the final boss, summoned at the town square with every boss trophy ----------
   krampus: {
-    name: 'Krampus', model: 'yeti', family: 'big', h: 3.9, hp: 600, dmg: [12, 20], walk: 1.0, run: 2.9, reach: 1.8, rate: 1.5, radius: 1.0, fx: 'hellfire',
-    paint: { Yeti_Main: 0x1c120c, Yeti_Secondary: 0x8a1010 }, emissive: 0x300000,
-    props: (g, k) => {
-      const h = k.head(), r = h.size.x, horn = k.std(0x1a1410, { roughness: 0.4 });
-      for (const s of [1, -1]) { // big curled goat horns
-        for (let i = 0; i < 4; i++) {
-          const c = k.mesh(new THREE.ConeGeometry(r * (0.16 - i * 0.03), r * 0.45, 7), horn,
-            h.top.clone().add(new V(s * r * (0.25 + i * 0.14), -r * 0.05 + i * r * 0.22 - (i > 2 ? r * 0.25 : 0), -i * r * 0.08)), /head/i, [-0.3 * i, 0, -s * (0.5 + i * 0.45)]);
-          c.castShadow = true;
-        }
-      }
-      // the long red tongue, and a collar of sleigh bells
-      k.mesh(new THREE.BoxGeometry(r * 0.16, r * 0.04, r * 0.7), k.std(0xd02040, { roughness: 0.3 }), h.chin.clone().add(new V(0, -r * 0.1, r * 0.3)), /head/i, [0.7, 0, 0]);
-      k.collar(k.boneWorld(/neck/i), r * 0.55, { spikes: 10 });
-      k.santaHat(h.top.clone().add(new V(r * 0.05, -h.size.y * 0.1, 0)), r * 0.22, { tilt: 0.5 });
-    },
+    // modelled in Blender (tools/blender-bosses): horns, tongue, bells, chains, Santa's hat and beard as trophies, a basket of kid
+    name: 'Krampus', model: 'boss_krampus', family: 'big', h: 4.48, hp: 600, dmg: [12, 20], walk: 1.0, run: 2.9, reach: 1.8, rate: 1.5, radius: 1.0, fx: 'hellfire',
     lines: ['KRAMPUS RISES FROM THE FLAMES!', 'YOUR FINAL GIFT IS AGONY!', 'Into the sack. INTO THE SACK.', "Santa's dead. I'm what's left."],
   },
 };
