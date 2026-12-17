@@ -5,6 +5,7 @@ import { woodTex, carpetTex, stainTex, wallpaperTex, momPortraitTex, screenTex }
 // HUB: Mom's living room. THE carpet. The scene of the crime.
 export const home = {
   id: 'home',
+  loot: [{ id: 'bottle', x: -1.8, z: 2.2 }], // a weapon lying around (src/weapons.js)
   name: "Mom's Living Room",
   subtitle: 'The scene of the crime',
   tagline: 'The carpet will never be the same.',

@@ -10,6 +10,7 @@ const wallTex = (tex) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0
 // ---------- Track 2: The Joy of Giving (the mall) ----------
 export const mall = {
   id: 'mall', name: 'MEGAMALL', track: { n: 2, title: 'The Joy of Giving' },
+  loot: [{ id: 'salesign', x: 8, z: -4 }], // a weapon lying around (src/weapons.js)
   tagline: 'You cut the line? YOU MADE THE LIST!',
   bg: 0x0d0a08, bounds: { minX: -14, maxX: 14, minZ: -9, maxZ: 9 },
   build() {
@@ -50,6 +51,7 @@ export const mall = {
 // ---------- Track 3: Baste the Beast (the kitchen) ----------
 export const kitchen = {
   id: 'kitchen', name: "Mom's Kitchen", track: { n: 3, title: 'Baste the Beast' },
+  loot: [{ id: 'pan', x: 4, z: -3 }], // a weapon lying around (src/weapons.js)
   tagline: 'Preheat. The oven. NOW!',
   bg: 0x080302, bounds: { minX: -7, maxX: 7, minZ: -6, maxZ: 6 },
   build() {
@@ -100,6 +102,7 @@ export const kitchen = {
 // ---------- Track 4: Merry or Else (gingerbread bakery) ----------
 export const bakery = {
   id: 'bakery', name: 'Gingerdread Bakery', track: { n: 4, title: 'Merry or Else' },
+  loot: [{ id: 'gingerclub', x: 4, z: -2 }], // a weapon lying around (src/weapons.js)
   tagline: 'Forty thousand gingerbread men know my name.',
   bg: 0x0a0503, bounds: { minX: -8, maxX: 8, minZ: -6, maxZ: 6 },
   build() {
@@ -140,6 +143,7 @@ export const bakery = {
 // ---------- Track 5: Mrs Claus - Queen of the Night (the dungeon) ----------
 export const dungeon = {
   id: 'dungeon', name: "Mrs Claus' Dungeon", track: { n: 5, title: 'Mrs Claus - Queen of the Night' },
+  loot: [{ id: 'paddle', x: 5, z: -3 }], // a weapon lying around (src/weapons.js)
   tagline: 'Santa makes the toys. I make the RULES.',
   bg: 0x050001, fog: [0x100003, 30, 60], bounds: { minX: -9, maxX: 9, minZ: -7, maxZ: 7 },
   build() {
@@ -196,6 +200,7 @@ export const dungeon = {
 // ---------- Track 6: Jingle Bells, Death Awaits (the basement) ----------
 export const basement = {
   id: 'basement', name: 'Beneath the Fucking Floor', track: { n: 6, title: 'Jingle Bells, Death Awaits' },
+  loot: [{ id: 'flail', x: -6, z: 4 }], // a weapon lying around (src/weapons.js)
   tagline: "Not a creature was stirring. Except something beneath the fucking floor.",
   bg: 0x020000, fog: [0x050000, 27, 50], bounds: { minX: -10, maxX: 10, minZ: -8, maxZ: 8 },
   build() {
@@ -236,6 +241,7 @@ export const basement = {
 // ---------- Track 7: Wheels of Yule (retirement home) ----------
 export const retirement = {
   id: 'retirement', name: 'Sunset Pines Retirement Home', track: { n: 7, title: 'Wheels of Yule' },
+  loot: [{ id: 'zimmer', x: 5, z: -3 }], // a weapon lying around (src/weapons.js)
   tagline: "Come here, you little brats. Grandpa's got something for you.",
   bg: 0x050805, bounds: { minX: -9, maxX: 9, minZ: -7, maxZ: 7 },
   build() {
@@ -283,6 +289,7 @@ export const retirement = {
 // ---------- Track 8: Hoarfrost (the frozen neighbour) ----------
 export const hoarfrost = {
   id: 'hoarfrost', name: "The Neighbour's Freezer House", track: { n: 8, title: 'Hoarfrost' },
+  loot: [{ id: 'reindeer', x: 5, z: -2 }], // a weapon lying around (src/weapons.js)
   tagline: 'I was lonely. It was snowing. I own a cursed hat.',
   bg: 0x0a1420, fog: [0x8ab0d0, 30, 60], bounds: { minX: -8, maxX: 8, minZ: -6, maxZ: 6 },
   build() {
@@ -321,6 +328,7 @@ export const hoarfrost = {
 // ---------- Track 9: Sleigh Bells of Slaughter (the church) ----------
 export const church = {
   id: 'church', name: "St. Headbang's Church", track: { n: 9, title: 'Sleigh Bells of Slaughter' },
+  loot: [{ id: 'flyingv', x: 0, z: -6 }], // a weapon lying around (src/weapons.js)
   tagline: 'The Christmas tree is now a portal to hell.',
   bg: 0x050000, fog: [0x100000, 30, 60], bounds: { minX: -9, maxX: 9, minZ: -10, maxZ: 10 },
   build() {

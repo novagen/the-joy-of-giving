@@ -7,6 +7,7 @@ import { snowTex, asphaltTex, brickTex, gingerTex, plainTex, stoneTex, signTex }
 
 export const street = {
   id: 'street',
+  loot: [{ id: 'cane', x: -4, z: 6 }], // a weapon lying around (src/weapons.js)
   name: 'Home Town',
   subtitle: 'Population: dwindling',
   card: { top: 'Home Town' },

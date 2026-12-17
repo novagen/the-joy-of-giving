@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { makeChain } from './weapons.js';
 import maxUrl from './assets/models/max.glb?url';
 import kandyUrl from './assets/models/kandy.glb?url';
 import animsUrl from './assets/models/hero-anims.glb?url';
@@ -37,6 +38,15 @@ export async function makeHero(kind) {
   root.traverse((o) => {
     if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
   });
+  // A grip at the centre of the right fist, oriented like the body in the bind pose (weapons point
+  // along +Z from it). Kandy's whip handle already sits there, so hers is taken from the handle.
+  // (runs before any animation, so the bones are still in the bind pose)
+  root.updateMatrixWorld(true);
+  const hand = root.getObjectByName('hand_r'), whipNode = root.getObjectByName('whip');
+  const grip = new THREE.Group(); grip.name = 'grip';
+  if (whipNode) { whipNode.matrixWorld.decompose(grip.position, grip.quaternion, grip.scale); grip.scale.setScalar(1); }
+  else grip.position.copy(hand.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(-0.085, -0.01, 0.03));
+  root.add(grip); hand.attach(grip);
   const mixer = new THREE.AnimationMixer(root);
   const actions = {};
   for (const c of clips) {
@@ -57,17 +67,35 @@ export async function makeHero(kind) {
   fadeTo('Idle_Loop', 0);
 
   const whip = kind === 'kandy' ? makeLashes(root) : null;
+  let weapon = { id: null, model: null, update: null };
 
   const hero = {
     kind, root, name: def.name, speed: def.speed, lines: def.lines(), attackClip: def.attack,
     get busy() { return !!oneShot; },
     // remove from the scene (the whip's lashes live in world space next to the hero)
     detach() { root.removeFromParent(); whip?.holder.removeFromParent(); },
-    play(name) {
-      if (!actions[name]) return;
+    // plays a one-shot clip, returns how long it lasts in seconds
+    play(name, speed = 1.25) {
+      if (!actions[name]) return 0;
       if (oneShot) actions[oneShot].fadeOut(0.1);
       oneShot = name;
-      actions[name].reset().setEffectiveTimeScale(1.25).setEffectiveWeight(1).fadeIn(0.08).play();
+      actions[name].reset().setEffectiveTimeScale(speed).setEffectiveWeight(1).fadeIn(0.08).play();
+      return actions[name].getClip().duration / speed;
+    },
+    get weapon() { return weapon.id; },
+    // put a weapon in the right fist. model = buildWeapon(id), or null for fists / Kandy's own whip
+    equip(id, model = null) {
+      if (weapon.model) weapon.model.removeFromParent();
+      weapon = { id, model, update: model ? makeChain(model) : null };
+      if (model) { model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); grip.add(model); }
+      if (whip) { const on = id === 'whip'; whipNode.visible = on; whip.holder.visible = on; if (on) whip.reset(); }
+    },
+    // world positions of the grip and the business end, for swing trails and hits
+    gripWorld(out) { return grip.getWorldPosition(out); },
+    tipWorld(out) {
+      if (weapon.model?.userData.tip) return weapon.model.userData.tip.getWorldPosition(out);
+      if (weapon.id === 'whip' && whip) return whip.tipWorld(out);
+      return grip.getWorldPosition(out);
     },
     // state: { moving, talking }
     update(dt, { moving, talking }) {
@@ -78,7 +106,8 @@ export async function makeHero(kind) {
       } else if (idleTime > 25) fadeTo('Dance_Loop', 0.5); // left alone long enough, they start dancing
       else fadeTo(talking ? 'Idle_Talking_Loop' : 'Idle_Loop', 0.3);
       mixer.update(dt);
-      if (whip) whip.update(dt);
+      if (whip && whip.holder.visible) whip.update(dt);
+      if (weapon.update) weapon.update(dt);
     },
   };
   cache[kind] = hero;
@@ -132,7 +161,9 @@ function makeLashes(root) {
       rope.knot.position.copy(pts[SEG]); rope.knot.scale.setScalar(s);
     }
   };
-  return { update, holder };
+  const reset = () => ropes.forEach((r) => { r.init = false; });
+  const tipWorld = (out) => out.copy(ropes[2].pts[SEG]);
+  return { update, holder, reset, tipWorld };
 }
 
 const MAX_LINES = {
