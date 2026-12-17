@@ -175,11 +175,14 @@ function building(k, { x, z, side, w, depth, h, wallMat, roofColor = 0x3a2a2a, r
   if (door) { // a closed front door, for houses you can't enter
     const d = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.1), mat(0x3a2414)); d.position.set(0, 1.1, front); g.add(d);
   }
+  g.children.forEach((c) => { if (c !== body) c.userData.top = c.position.y > h - 0.01; }); // roof, snow cap
+  const before = g.children.length;
   if (extra) extra(g, depth);
+  g.children.slice(before).forEach((c) => { if (c.position.y > h * 0.6) c.userData.extra = true; });
   for (const ly of lights) k.lights([[-w / 2, ly, depth / 2 + 0.15], [w / 2, ly, depth / 2 + 0.15]], { spacing: 0.5, parent: g });
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   k.add(g);
-  k.occluder(g);
+  k.occluder(g, { mode: 'cut' });
   const hx = (side === 'n' || side === 's') ? w / 2 : depth / 2, hz = (side === 'n' || side === 's') ? depth / 2 : w / 2;
   k.collider(cx - hx, cx + hx, cz - hz, cz + hz);
   // christmas lights along the front at the given heights

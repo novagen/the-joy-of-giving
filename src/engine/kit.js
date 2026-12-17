@@ -261,7 +261,7 @@ export class ZoneKit {
   spawn(id, x, z) { this.spawns[id] = { x, z }; }
 
   // Big things (buildings) that fade out when they stand between the camera and the hero.
-  occluder(obj, { side = null } = {}) {
+  occluder(obj, { side = null, mode = 'fade' } = {}) {
     if (!this.occluders) {
       this.occluders = [];
       const ray = new THREE.Ray(), head = new THREE.Vector3(), hit = new THREE.Vector3();
@@ -275,6 +275,14 @@ export class ZoneKit {
           const wallCut = o.side && this.wallCut ? this.wallCut(o.side) : 0; // 1 = its wall is cut away
           const target = blocking ? 0.15 : 1 - 0.85 * wallCut;
           o.fade += (target - o.fade) * Math.min(1, dt * 8);
+          if (o.mode === 'cut') { // buildings: cut down to a stub like the room walls, stay solid
+            const sy = 0.12 + 0.88 * (o.fade - 0.15) / 0.85;
+            o.obj.scale.y = sy;
+            const showTop = sy > 0.5; // roofs, steeples and the like vanish while cut
+            if (showTop !== o.showTop) { o.showTop = showTop; o.obj.children.forEach((c) => { if (c.userData.top || c.userData.extra) c.visible = showTop; }); }
+            for (const d of o.doors) d.group.scale.y = sy;
+            continue;
+          }
           const solid = o.fade > 0.5;
           if (solid !== o.solid) { o.solid = solid; for (const m of o.meshes) m.castShadow = solid && m.userData.cast; }
           for (const m of o.mats) { m.opacity = o.fade; setTransparent(m, o.fade < 0.99); m.depthWrite = o.fade > 0.5; }
@@ -284,14 +292,14 @@ export class ZoneKit {
       });
     }
     const mats = [], bulbs = [], meshes = [];
-    obj.traverse((m) => {
+    if (mode !== 'cut') obj.traverse((m) => {
       if (!m.isMesh) return;
       m.userData.cast = m.castShadow; meshes.push(m);
       if (this.blinkMats.includes(m.material)) { bulbs.push(m); return; }
       m.material = m.material.clone(); mats.push(m.material);
     });
     obj.updateMatrixWorld(true);
-    this.occluders.push({ obj, side, box: new THREE.Box3().setFromObject(obj), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
+    this.occluders.push({ obj, side, mode, box: new THREE.Box3().setFromObject(obj, true), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
     return obj;
   }
 
@@ -409,6 +417,7 @@ export class ZoneKit {
       spawns: this.spawns,
       bounds: this.bounds,
       updaters: this.updaters,
+      occluders: this.occluders || [],
     };
   }
 }
