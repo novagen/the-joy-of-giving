@@ -54,7 +54,7 @@ export async function makeHero(kind) {
     if (ONE_SHOT.has(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
     actions[c.name] = a;
   }
-  let base = null, oneShot = null, idleTime = 0;
+  let base = null, oneShot = null, idleTime = 0, hold = false;
   const fadeTo = (name, dur = 0.25) => {
     if (base === name) return;
     const next = actions[name]; next.reset().setEffectiveWeight(1).fadeIn(dur).play();
@@ -62,7 +62,7 @@ export async function makeHero(kind) {
     base = name;
   };
   mixer.addEventListener('finished', (e) => {
-    if (oneShot && e.action === actions[oneShot]) { actions[oneShot].fadeOut(0.2); oneShot = null; }
+    if (oneShot && e.action === actions[oneShot] && !hold) { actions[oneShot].fadeOut(0.2); oneShot = null; }
   });
   fadeTo('Idle_Loop', 0);
 
@@ -74,14 +74,16 @@ export async function makeHero(kind) {
     get busy() { return !!oneShot; },
     // remove from the scene (the whip's lashes live in world space next to the hero)
     detach() { root.removeFromParent(); whip?.holder.removeFromParent(); },
-    // plays a one-shot clip, returns how long it lasts in seconds
-    play(name, speed = 1.25) {
+    // plays a one-shot clip, returns how long it lasts in seconds. hold: stay on the last frame (death)
+    play(name, speed = 1.25, { hold: h = false } = {}) {
       if (!actions[name]) return 0;
       if (oneShot) actions[oneShot].fadeOut(0.1);
-      oneShot = name;
+      oneShot = name; hold = h;
       actions[name].reset().setEffectiveTimeScale(speed).setEffectiveWeight(1).fadeIn(0.08).play();
       return actions[name].getClip().duration / speed;
     },
+    // drop a held one-shot (getting up after dying)
+    stopShot() { if (oneShot) actions[oneShot].fadeOut(0.3); oneShot = null; hold = false; },
     get weapon() { return weapon.id; },
     // put a weapon in the right fist. model = buildWeapon(id), or null for fists / Kandy's own whip
     equip(id, model = null) {
