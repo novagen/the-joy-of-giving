@@ -20,10 +20,15 @@ export const street = {
     const k = new ZoneKit(this);
     const b = this.bounds;
     k.floor(snowTex(), b.minX - 14, b.maxX + 14, b.minZ - 14, b.maxZ + 14);
-    // main road east-west, the lane south to mom's, the square on top
-    const road = k.floor(asphaltTex(), b.minX - 14, b.maxX + 14, -1, 4); road.position.y = 0.01; road.material.map.repeat.set(16, 1);
+    // main road from the mall's doors east out of town, the lane south to mom's, the square on top.
+    // Every enterable door gets a walkway that meets it head on (see path() below).
+    const road = k.floor(asphaltTex(), -18, b.maxX + 14, -1, 4); road.position.y = 0.01; road.material.map.repeat.set(16, 1);
     const lane = k.floor(plainTex('#3a3c44', 0.15, [1, 6]), -2.6, 2.6, 4, b.maxZ + 14); lane.position.y = 0.012;
-    const sq = k.floor(stoneTex('#6a6268'), -11, 11, -10, 8); sq.position.y = 0.02; sq.material.map.repeat.set(5, 4);
+    const sq = k.floor(stoneTex('#6a6268'), -11, 11, -12, 8); sq.position.y = 0.02; sq.material.map.repeat.set(5, 5); // reaches the church steps
+    path(k, -15.2, -11, -14, -10.5); // alley from the square to the annex door
+    path(k, 11, 16, -7.2, -4.8); // square to the bakery door
+    path(k, 20.8, 23.2, 4, 9); // road to Sunset Pines
+    path(k, -4, -2.6, 17, 19); path(k, 2.6, 4, 17, 19); // lane to mom's and the neighbour
     k.fence();
     k.spawn('start', 0, 12);
 
@@ -63,29 +68,29 @@ export const street = {
     enter(k, { id: 'annex', x: -14, z: -14, side: 'n', w: 1.5, to: 'dungeon', toDoor: 'street', label: 'A little red door', sub: 'Track 5: Mrs Claus - Queen of the Night', color: 0x7a0010, style: 'solid', glowColor: 0xff0030, signText: 'STAFF ONLY', h: 2.3 });
     k.light(0xff0030, 6, -14, 2.6, -12.5, { distance: 7, flicker: 0.15 });
     for (let i = 0; i < 3; i++) k.box(0.9, 0.9, 0.9, mat(0x3a2a1a), -17.5 + (i % 2) * 0.5, i === 2 ? 0.9 : 0, -12.8 + i * 0.3, { collide: i < 2 }); // crates
-    k.cyl(0.4, 0.35, 1.1, mat(0x2a4a2a, { metalness: 0.4 }), -11, 0, -13); // bin
+    k.cyl(0.4, 0.35, 1.1, mat(0x2a4a2a, { metalness: 0.4 }), -10.4, 0, -13.2); // bin
 
     // ---------- MEGAMALL (west) ----------
     const mallMat = new THREE.MeshStandardMaterial({ map: plainTex('#7a7a86', 0.1, [6, 2]), flatShading: true });
-    building(k, { x: -18, z: -1, side: 'w', w: 18, depth: 12, h: 7.5, wallMat: mallMat, roofStyle: 'flat', roofColor: 0x4a4a56,
+    building(k, { x: -18, z: 1.5, side: 'w', w: 18, depth: 12, h: 7.5, wallMat: mallMat, roofStyle: 'flat', roofColor: 0x4a4a56,
       signs: [{ text: ['MEGAMALL'], ly: 6.1, w: 10, h: 1.7, opts: { bg: '#200', fg: '#ff3030', border: '#ff3030', glow: '#f00' }, emissive: 1.2 },
         { text: ['THE JOY OF GIVING', '70% OFF YOUR DIGNITY'], lx: -5.5, ly: 2.3, w: 4.4, h: 1.6, opts: { bg: '#ffe9a0', fg: '#a00', border: '#a00', drip: true } },
         { text: ['NO REFUNDS', 'NO MERCY'], lx: 5.5, ly: 2.3, w: 3.8, h: 1.5, opts: { bg: '#ffe9a0', fg: '#a00', border: '#a00' } }],
       lights: [7.4] });
-    enter(k, { id: 'mall', x: -18, z: -1, side: 'w', w: 3.2, to: 'mall', toDoor: 'street', label: 'MEGAMALL', sub: 'Track 2: The Joy of Giving', glowColor: 0xfff0c0, signText: 'ENTRANCE', h: 3 });
-    k.light(0xfff0d0, 8, -15.5, 3.5, -1, { distance: 12 });
-    [[-15, -8], [-13.6, -6], [-15, 4], [-13.5, 5.5]].forEach(([cx, cz], i) => cart(k, cx, cz, i * 0.9, i === 2));
-    car(k, -14, 7.5, 0x6a1a1a, Math.PI / 2);
+    enter(k, { id: 'mall', x: -18, z: 1.5, side: 'w', w: 3.2, to: 'mall', toDoor: 'street', label: 'MEGAMALL', sub: 'Track 2: The Joy of Giving', glowColor: 0xfff0c0, signText: 'ENTRANCE', h: 3 });
+    k.light(0xfff0d0, 8, -15.5, 3.5, 1.5, { distance: 12 });
+    [[-15, -6], [-13.6, -3.6], [-15, 6.5], [-13.5, 8]].forEach(([cx, cz], i) => cart(k, cx, cz, i * 0.9, i === 2));
+    car(k, -14.5, 10.5, 0x6a1a1a, Math.PI / 2);
 
     // ---------- Gingerdread Bakery (east) ----------
     const ginger = new THREE.MeshStandardMaterial({ map: gingerTex(), roughness: 0.9, flatShading: true });
-    building(k, { x: 16, z: -5, side: 'e', w: 9, depth: 9, h: 5.5, wallMat: ginger, roofColor: 0xfff6ec, roofH: 2.6,
+    building(k, { x: 16, z: -6, side: 'e', w: 9, depth: 9, h: 5.5, wallMat: ginger, roofColor: 0xfff6ec, roofH: 2.6,
       windows: [[-3, 1.7, 1.8, 1.4, 0xffa050, 0.8], [3, 1.7, 1.8, 1.4, 0xffa050, 0.8]],
       signs: [{ text: ['GINGERDREAD BAKERY'], ly: 4.6, w: 6, h: 0.9, opts: { bg: '#3a1a08', fg: '#ffe6c0', border: '#fff' } }],
       extra: (g, d) => { for (const lx of [-4.3, 4.3]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 5.5, 10), candyMat()); p.position.set(lx, 2.75, d / 2 + 0.3); g.add(p); } } });
-    enter(k, { id: 'bakery', x: 16, z: -5, side: 'e', w: 2, to: 'bakery', toDoor: 'street', label: 'Gingerdread Bakery', sub: 'Track 4: Merry or Else', glowColor: 0xffa040, signText: 'BAKERY' });
-    for (const lz of [-8, -2]) for (let i = 0; i < 3; i++) figure(k, 15.2, lz - 0.6 + i * 0.6, { body: 0xa5622a, s: 0.5, eyes: glow(0xff1010, 3), rotY: -Math.PI / 2 });
-    k.light(0xffa050, 4, 14, 2.5, -5, { distance: 8 });
+    enter(k, { id: 'bakery', x: 16, z: -6, side: 'e', w: 2, to: 'bakery', toDoor: 'street', label: 'Gingerdread Bakery', sub: 'Track 4: Merry or Else', glowColor: 0xffa040, signText: 'BAKERY' });
+    for (const lz of [-9, -3]) for (let i = 0; i < 3; i++) figure(k, 15.2, lz - 0.6 + i * 0.6, { body: 0xa5622a, s: 0.5, eyes: glow(0xff1010, 3), rotY: -Math.PI / 2 });
+    k.light(0xffa050, 4, 14, 2.5, -6, { distance: 8 });
 
     // ---------- Sunset Pines (south-east, across the road) ----------
     building(k, { x: 22, z: 9, side: 's', w: 12, depth: 10, h: 4.5, wallMat: new THREE.MeshStandardMaterial({ map: brickTex('#9a8a6a', '#ddd'), flatShading: true }), roofColor: 0x3a4a3a, roofH: 2.2,
@@ -93,7 +98,7 @@ export const street = {
       signs: [{ text: ['NO RUNNING.', "THEY'RE FASTER THAN YOU."], lx: -3.8, ly: 0.9, w: 2.8, h: 1, opts: { bg: '#f0f0e0', fg: '#222', border: '#4a6a4a', font: '"Trebuchet MS", sans-serif' } }],
       lights: [4.4] });
     enter(k, { id: 'retire', x: 22, z: 9, side: 's', w: 2, to: 'retirement', toDoor: 'street', label: 'Sunset Pines', sub: 'Track 7: Wheels of Yule', glowColor: 0x80ff80, signText: 'SUNSET PINES' });
-    k.box(3, 0.3, 2.2, mat(0x8a8a8a), 26, 0, 7.9); // wheelchair ramp
+    k.box(2.2, 0.12, 1.6, mat(0x8a8a8a), 22, 0, 8, { collide: false }); // wheelchair ramp up to the door
     k.decal(skidTex(), 12, 3, 22, 1.5, { rot: 0.1 }); // V8 wheelchair skid marks
     car(k, 12, 2.5, 0x3a3a3a, 0.5); // crashed into the bakery corner
     k.box(1.2, 0.8, 1.6, mat(0xe8eef6), 9.5, 0, 1.4, { rotY: 0.6 }); // flattened snowman
@@ -189,6 +194,12 @@ function building(k, { x, z, side, w, depth, h, wallMat, roofColor = 0x3a2a2a, r
   // christmas lights along the front at the given heights
   lastBuilding = g;
   return g;
+}
+
+// a trodden walkway in the snow, between the given x/z ranges
+function path(k, minX, maxX, minZ, maxZ) {
+  const m = k.floor(plainTex('#3a3c44', 0.15), minX, maxX, minZ, maxZ); m.position.y = 0.015;
+  return m;
 }
 
 function stall(k, x, z, title, color, rotY, sub = null) {
