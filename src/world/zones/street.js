@@ -8,6 +8,7 @@ import { snowTex, asphaltTex, brickTex, gingerTex, plainTex, stoneTex, signTex, 
 export const street = {
   id: 'street',
   loot: [{ id: 'cane', x: -4, z: 6 }], // a weapon lying around (src/weapons.js)
+  summon: { x: 0, z: 3.8 }, // the altar where all eight boss trophies summon Krampus (built in main.js)
   name: 'Home Town',
   subtitle: 'Population: dwindling',
   card: { top: 'Home Town' },

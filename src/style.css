@@ -47,7 +47,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
   #card-title { font-size: 34px; } #splash .logo { font-size: 40px; } #splash .game { font-size: 30px; } }
 #splash button:disabled { opacity: .5; cursor: wait; }
 /* weapon hotbar */
-#hotbar { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
+#hotbar { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
 #hotbar .slot { position: relative; width: 58px; height: 58px; padding: 0; cursor: pointer; border-radius: 6px;
   background: radial-gradient(circle at 50% 40%, rgba(70,10,10,.85), rgba(15,0,0,.9)); border: 2px solid #4a1010; }
 #hotbar .slot img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px #000); }
@@ -140,3 +140,40 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #nums .num.heal { color: #60ff70; }
 #nums .num.taunt { font: italic 700 14px Georgia, serif; color: #ffe8d0; background: rgba(20,0,0,.7); padding: 3px 8px; border-radius: 6px; text-shadow: none; }
 #nums .num.taunt.champ { color: #ffb060; border: 1px solid #a33; font-size: 16px; }
+
+/* ---------- levels, XP and loot ---------- */
+#lvl { position: absolute; left: 96px; bottom: 102px; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 40% 35%, #5a3a10, #1a0c00); border: 2px solid #d9a441; box-shadow: 0 0 8px #000;
+  font: 900 16px Impact, "Arial Black", sans-serif; color: #ffe04a; text-shadow: 1px 1px 0 #000; z-index: 2; }
+#orb.ding { animation: ding 1.2s ease-out; }
+@keyframes ding { 0% { box-shadow: 0 0 0 2px #1a0c00, 0 0 60px #ffe04a, inset 0 0 30px #ffe04a; } 100% { box-shadow: 0 0 0 2px #1a0c00, 0 0 18px rgba(0,0,0,.8), inset 0 0 18px #000; } }
+#quaff { position: absolute; left: 136px; bottom: 26px; width: 48px; height: 48px; padding: 0; pointer-events: auto; cursor: pointer; border-radius: 8px;
+  background: radial-gradient(circle at 50% 40%, rgba(90,10,10,.95), rgba(20,0,0,.95)); border: 2px solid #6a4a20; box-shadow: 0 0 8px #000; }
+#quaff span { font-size: 26px; line-height: 44px; }
+#quaff b { position: absolute; right: 3px; bottom: 1px; font: 900 14px Impact, "Arial Black", sans-serif; color: #fff0e0; text-shadow: 1px 1px 0 #000; }
+#quaff em { position: absolute; left: 4px; top: 1px; font: 700 10px "Trebuchet MS"; font-style: normal; color: #ffd9a0; text-shadow: 1px 1px 0 #000; }
+#quaff:hover { border-color: #a01818; }
+#quaff.empty { opacity: .45; }
+#xp { position: absolute; bottom: 38px; left: 50%; transform: translateX(-50%); width: min(520px, 70vw); height: 7px; pointer-events: auto;
+  background: #120800; border: 1px solid #6a4a20; box-shadow: 0 0 6px #000; }
+#xp i { display: block; height: 100%; width: 0; background: linear-gradient(#ffe880, #c08a10); transition: width .3s; }
+#xp span { display: none; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); white-space: nowrap; font: 700 12px "Trebuchet MS"; color: #ffe8a0; text-shadow: 1px 1px 0 #000; }
+#xp:hover span { display: block; }
+#nums .num.xp { font-size: 15px; color: #ffe04a; }
+#nums .num.drop { font-size: 18px; color: #ffd030; }
+#nums .num.got { font: 700 13px "Trebuchet MS", sans-serif; color: #cbbfa8; }
+#nums .num.got.magic { color: #7aa0ff; } #nums .num.got.rare { color: #ffe04a; } #nums .num.got.common { color: #f3e6d0; }
+#inventory .stats { margin: -2px 0 10px; color: #cbb; font-size: 12px; }
+#inventory .stats b { color: #ffe04a; }
+#inventory .stats small { display: block; color: #a99; margin-top: 3px; }
+#inventory .xpbar { height: 6px; margin-top: 5px; background: #120800; border: 1px solid #6a4a20; }
+#inventory .xpbar i { display: block; height: 100%; background: linear-gradient(#ffe880, #c08a10); }
+#inventory .cell.stuff { cursor: pointer; border: 2px solid color-mix(in srgb, var(--rc) 40%, #3a0c0c); background: radial-gradient(circle at 50% 40%, rgba(45,30,20,.9), rgba(12,6,0,.9)); }
+#inventory .cell.stuff:hover, #inventory .cell.stuff.sel { border-color: var(--rc); }
+#inventory .cell.sel { outline: 1px dashed #ffd9a0; outline-offset: -4px; }
+#inventory .cell u { position: absolute; right: 4px; bottom: 1px; text-decoration: none; font: 900 13px Impact, "Arial Black", sans-serif; color: #fff0e0; text-shadow: 1px 1px 0 #000; }
+@media (max-width: 700px) { #xp { bottom: 50px; } #lvl { left: 80px; bottom: 86px; } #quaff { left: 120px; } }
+#inventory .trophies { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+#inventory .trophies span { width: 100%; color: #ff8a2a; font-size: 12px; font-weight: 700; }
+#inventory .trophies img, #inventory .trophies i { width: 38px; height: 38px; border-radius: 5px; border: 1px solid #ff8a2a; background: rgba(60,20,0,.6); }
+#inventory .trophies i { display: flex; align-items: center; justify-content: center; border: 1px dashed #4a1515; color: #644; font: 900 16px Impact, sans-serif; font-style: normal; background: rgba(0,0,0,.4); }

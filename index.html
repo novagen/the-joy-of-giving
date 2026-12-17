@@ -12,7 +12,7 @@
   <div id="hud">
     <div id="zone-name"></div>
     <div id="help">
-      <b>Click</b> to walk · <b>WASD</b> to move · <b>Wheel</b> zoom · <b>Right-drag / Q E</b> rotate · <b>Click a monster</b> or <b>Space</b> to hit · <b>1-9 / Tab</b> weapons · <b>I</b> inventory · <b>C</b> swap hero · <b>M</b> map of doors
+      <b>Click</b> to walk · <b>WASD</b> to move · <b>Wheel</b> zoom · <b>Right-drag / Q E</b> rotate · <b>Click a monster</b> or <b>Space</b> to hit · <b>1-9 / Tab</b> weapons · <b>F</b> drink · <b>I</b> inventory · <b>C</b> swap hero · <b>M</b> map of doors
     </div>
     <button id="swap-btn" title="Swap hero (C)"></button>
     <button id="inv-btn" title="Inventory (I)">Inventory (I)</button>
@@ -21,13 +21,16 @@
     <div id="nums"></div>
     <div id="foe"><b></b><div class="bar"><i></i></div><small></small></div>
     <div id="orb" title="Health. Glögg heals. So does standing still for a bit."><div id="orb-fill"></div><div id="orb-text"></div></div>
+    <div id="lvl" title="Your level. Each level adds max health."></div>
+    <button id="quaff" title="Eat or drink something healing (F)"><span>🍷</span><b>0</b><em>F</em></button>
+    <div id="xp"><i></i><span></span></div>
     <div id="bubble"></div>
     <div id="doorlist"></div>
     <div id="hotbar"></div>
     <div id="loot"></div>
     <div id="inventory">
       <div class="head">Your Stuff <small>I or Esc to close</small><button class="close" title="Close">✕</button></div>
-      <div class="cols"><div class="doll"></div><div class="mid"><div class="bag"></div><div class="foot">Click: equip · Drag: rearrange the belt (keys 1-9) · Right-click or drag off the panel: drop it on the floor</div></div><div class="detail"></div></div>
+      <div class="cols"><div class="doll"></div><div class="mid"><div class="bag"></div><div class="foot">Weapons: click to equip, drag to rearrange the belt (keys 1-9), right-click or drag off the panel to drop. Food and junk: click for details, right-click to eat it or throw it away.</div></div><div class="detail"></div></div>
     </div>
   </div>
   <div id="fade"><div id="card"><div id="card-track"></div><div id="card-title"></div><div id="card-sub"></div></div></div>
