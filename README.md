@@ -3,89 +3,144 @@
 A crude, juvenile, completely over-the-top Diablo-style action RPG for the browser, based on
 Gingerdread's album *Vomiting glögg on mom's carpet* (featuring Kandy Pain). Adults only.
 
-**Current state:** a walkable world, two heroes, ten weapons and monsters in every track zone.
+**Play it:** https://stupid-game-9feff.web.app
 
-## Play
+**Current state:** two playable heroes, a small town hub, eight track dungeons plus two sub-levels,
+monsters and bosses in every dungeon, twelve weapons, loot, levelling, boss trophies and a final boss.
+
+## Run it locally
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
 ```
 
-- **Click** (or hold) to walk, **WASD / arrows** to move, **mouse wheel** to zoom
-- **Right-drag** or **Q / E** rotates the camera. Walls and buildings in the way cut away or fade
-- **Click a monster** to walk up and hit it (hold to keep hitting), **Space** swings at the nearest one, **C** swaps hero (Max Blasphemy / Kandy Pain), **M** lists the ways out of the current area
-- Walk into a glowing doorway to go through it
-- Debug: `?hero=kandy&zone=street` skips the splash and starts in a zone
+Pick a hero on the splash screen. Debug shortcuts in the URL:
+
+- `?hero=kandy&zone=street` skips the splash and starts in a zone (`max` or `kandy`; any zone id from `src/world/zones`)
+- `?fresh` ignores the saved game (weapons, bag, trophies, level) for this visit
+
+## Controls
+
+| Input | Does |
+|---|---|
+| Click / hold | Walk there |
+| WASD / arrows | Move |
+| Mouse wheel | Zoom |
+| Right-drag or Q / E | Rotate the camera. Walls and buildings in the way cut away |
+| Click a monster | Walk up and hit it (hold to keep hitting) |
+| Space | Swing at the nearest monster |
+| 1-9, Tab / Shift+Tab | Pick a weapon from the hotbar |
+| F | Drink the best healing item for how hurt you are |
+| I (Esc closes) | Inventory: equip, drag to reorder the belt, drop to the floor, use items |
+| C | Swap hero (Max Blasphemy / Kandy Pain) |
+| M | List the ways out of the current area |
+
+Walk into a glowing doorway to go through it.
+
+## The heroes
+
+**Max Blasphemy** (lead growler: corpse paint, studded vest over a rooster tee, glögg belly, ripped jeans,
+fights with his fists) and **Kandy Pain** (Santa corset dress, thigh-high boots, a cat-o'-nine-tails whip
+with runtime rope physics). Both are rigged and animated: idle, jog, talking, a dance if you leave them
+alone for 25 seconds, attacks for every weapon.
+
+They are built from Quaternius' CC0 Universal Base Characters and Universal Animation Library, customized
+in code by `tools/heroes`. See [tools/heroes/README.md](tools/heroes/README.md).
+
+## The world
+
+Hubs (no monsters): **Mom's living room** (THE carpet, THE stain, the giant rooster) and **Home Town**:
+a small snowed-in town around a square with a giant tree, glögg stall, signpost and the Unholy Altar,
+with paved footpaths up to every door and mom's house down the lane.
+
+Each album track is a Diablo-style dungeon (corridors, rooms, monster packs, the boss at the far end) drawn
+as an ASCII map. Dungeons get an automap in the corner that fills in as you explore.
+
+| Track | Area | Way in | Boss |
+|---|---|---|---|
+| 2 The Joy of Giving | MEGAMALL | Town, or the bakery's back door | Mall Santa, Back From Break |
+| 3 Baste the Beast | Mom's Kitchen | Living room, or the cellar stairs | THE BEAST (Basted) |
+| 4 Merry or Else | Gingerdread Bakery | Town, or the mall's service corridor | The Muffin King |
+| 5 Mrs Claus - Queen of the Night | Mrs Claus' Dungeon | The little red door in town | Mrs Claus' Head Elf |
+| 6 Jingle Bells, Death Awaits | Beneath the Fucking Floor | Living room hatch, kitchen cellar, tunnel from the crypt | Ghost of Christmas Yet To Come |
+| 7 Wheels of Yule | Sunset Pines Retirement Home | Town | Old Man Jenkins |
+| 8 Hoarfrost | The Neighbour's Freezer House | Town | (none, go down) |
+| 8, below | The Deep Freeze (ice caves) | Stairs in the freezer house | Rudolph, the Red-Nosed Bastard |
+| 9 Sleigh Bells of Slaughter | St. Headbang's Church | Town | (none, go down) |
+| 9, below | The Crypt of St. Headbang's | Crypt stairs in the church, or the tunnel from beneath the floor | SATAN CLAUS |
+
+Track 1 (intro) and 10 (credits) are not areas.
+
+## Monsters, loot and levelling
+
+Every dungeon has its own crowd: Black Friday shoppers, undercooked turkeys, gingerbread ninjas,
+leather-collared naughty elves and gimps, ghosts, nana zombies, yetis and frost wolves, imps, demons and
+cultists. Monsters spawn in packs with random size and tint, need line of sight to notice you, and hit back.
+Cleared zones fill up again if you come back after 90 seconds or more.
+
+- **Health:** the red orb. It creeps back up when you stay out of trouble. Die and mom finds you on the carpet.
+- **Loot:** monsters drop glögg (drunk on the spot if you're hurt, otherwise bagged), healing food, zone-themed
+  junk (worth nothing yet) and now and then a weapon you don't have. Bosses always drop a pile.
+- **Weapons:** twelve melee weapons with rarities (common, magic, rare, unique). Max starts with his fists,
+  Kandy with her whip. One more is lying in the living room, one in town and one in each track dungeon,
+  and monsters can drop the ones you haven't found.
+- **Levelling:** kills give XP (the monster's max health, doubled for bosses). Each level, up to 50, only
+  raises max health (+12) for now and fully heals you.
+- **Trophies and the final boss:** each of the eight bosses drops a unique trophy. With all eight, step on the
+  Unholy Altar on the town square to summon **Krampus**. Kill him for the ending.
+
+Progress is shared by both heroes and saved in `localStorage` (`joy.weapons.v1` for weapons, bag and trophies,
+`joy.level.v1` for level and XP).
 
 ## Builds
 
 - `npm run build` writes `dist/` with relative paths (any static host)
 - `npm run build:single` writes `dist-single/index.html`, one self-contained file
+- `npm run preview` serves the `dist/` build
 
 ## Deploy
 
 GitHub Actions (`.github/workflows/firebase-hosting.yml`) builds and deploys to Firebase Hosting
 (project `stupid-game-9feff`):
 
-- Push to `main` deploys the live site.
-- Every PR gets a temporary preview URL (expires after 7 days), posted as a PR comment.
+- Push to `main` deploys the live site: https://stupid-game-9feff.web.app
+- Every PR from this repo gets a temporary preview URL (expires after 7 days), posted as a PR comment.
 
-It needs the repo secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account
-with the **Firebase Hosting Admin** and **API Keys Viewer** roles. Manual deploy: `npm run build && npx firebase-tools deploy --only hosting`.
+It needs the repo secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cloud service account with the
+**Firebase Hosting Admin** and **API Keys Viewer** roles. Manual deploy:
+`npm run build && npx firebase-tools deploy --only hosting --project stupid-game-9feff`.
 
-## The world
-
-Hubs: **Mom's living room** (THE carpet, THE stain, the giant rooster) and **Home Town** outside: a small
-snowed-in town around a square with a giant tree, glögg stall, signpost, and mom's house down the lane.
-Every other area is a stub for one album track:
-
-| Track | Area | Way in |
-|---|---|---|
-| 2 The Joy of Giving | MEGAMALL | Street |
-| 3 Baste the Beast | Mom's kitchen | Living room |
-| 4 Merry or Else | Gingerdread Bakery | Street, or the mall's service corridor |
-| 5 Mrs Claus - Queen of the Night | Mrs Claus' dungeon | The little red door on the street |
-| 6 Jingle Bells, Death Awaits | Beneath the floor | Living room hatch, kitchen cellar, church crypt |
-| 7 Wheels of Yule | Sunset Pines retirement home | Street |
-| 8 Hoarfrost | The frozen neighbour's house | Street |
-| 9 Sleigh Bells of Slaughter | St. Headbang's church | Street, or the crypt tunnel |
-
-Track 1 (intro) and 10 (credits) are not areas.
-
-## The monsters
-
-Every track zone has its own crowd plus a named champion; the two hubs are safe. Black Friday zombies and
-a stripped Mall Santa in the mall, an undercooked turkey and THE BEAST in the kitchen, gingerbread ninjas and
-the Muffin King in the bakery, leather-collared naughty elves and gimp goblins in Mrs Claus' dungeon,
-ghosts under the floor, nana zombies and Old Man Jenkins in the retirement home, yetis, frost wolves and
-Rudolph in the freezer house, and imps, demons and Satan Claus in the church.
-
-Monsters hit back. The red orb is your health: it creeps back up when you stay out of trouble, and monsters
-drop steaming mugs of glögg that heal. Die and mom finds you on the carpet. Cleared zones fill up again if
-you come back after a while.
-
-The models are free rigged and animated packs by [Quaternius](https://quaternius.com) (CC0, plus two free
-packs under his asset license), recoloured and dressed up in code. See [tools/enemies/README.md](tools/enemies/README.md).
-
-## The heroes
-
-**Max Blasphemy** (lead growler: corpse paint, studded vest over a rooster tee, glögg belly, ripped jeans)
-and **Kandy Pain** (Santa corset dress, thigh-high boots, a cat-o'-nine-tails). Both are rigged and animated:
-idle, jog, talking, a dance if you leave them alone for 25 seconds, punch / whip attack on Space.
-
-They are built from free CC0 assets by [Quaternius](https://quaternius.com) (Universal Base Characters and
-Universal Animation Library), customized in code. See [tools/heroes/README.md](tools/heroes/README.md).
+GitHub Pages is not used (the repo is private); the old Pages workflow has been removed.
 
 ## Code map
 
-- `src/main.js` renderer, camera, input, zone switching, HUD
+- `src/main.js` renderer, camera, input, zone switching, HUD, combat, inventory, XP, loot drops, altar and Krampus, automap
 - `src/heroes.js` loads the hero models and animations, animation state, Kandy's whip physics
 - `src/enemies.js` loads, dresses and animates monsters, their AI and spawning; `src/enemyTypes.js` is the bestiary
-- `src/weapons.js` the melee weapons; `src/loot.js` the glögg drop
+- `src/weapons.js` the melee weapons (built in code); `src/loot.js` items, junk, healing, boss trophies and their drop models
 - `src/engine/kit.js` `ZoneKit` builder: boxes, colliders, doors, rooms with cut-away walls, lights, snow, shared props
+- `src/engine/dungeon.js` builds a dungeon zone from an ASCII map (legend in the file)
 - `src/engine/nav.js` grid A* pathfinding and circle-vs-box collision
 - `src/engine/textures.js` every world texture, drawn on canvases at runtime
-- `src/world/zones/*.js` the areas. Add one by writing a zone and registering it in `src/world/index.js`
+- `src/world/zones/` the areas: `home.js`, `street.js` (the town), `tracks.js` (the dungeons), `maps.js` (generated)
+- `src/world/index.js` the zone registry
 
-The world is low-poly geometry built in code. The heroes and monsters are Quaternius models customized by `tools/heroes` and `tools/enemies`.
+Tools (not part of the game build):
+
+- `tools/heroes` builds the hero models. See [its README](tools/heroes/README.md)
+- `tools/enemies` downloads and bakes the monster models, plus preview pages. See [its README](tools/enemies/README.md)
+- `tools/maps` draws the dungeon maps: edit `build.py`, run `python3 tools/maps/build.py` to regenerate `src/world/zones/maps.js`. See [its README](tools/maps/README.md)
+
+## Asset licenses
+
+- **World, weapons, props, textures, UI:** made in code for this project.
+- **Heroes:** [Quaternius](https://quaternius.com) Universal Base Characters and Universal Animation Library, CC0.
+  License files are in `tools/heroes/vendor/`.
+- **Monsters:** Quaternius packs. Ultimate Monsters, Zombie Apocalypse Kit, Ultimate Animated Animals and
+  Universal Animation Library 2 are CC0. Characters: Fantasy Races and Bestiary: Dungeon Monsters (free Standard
+  versions) are under the [Quaternius Asset License](https://quaternius.com/license.html), which allows use in
+  games but not redistributing the raw files, so only the baked game models are committed. Per-model details in
+  [tools/enemies/README.md](tools/enemies/README.md).
+
+No attribution is required for any of them; we credit Quaternius anyway.
