@@ -4,8 +4,8 @@ import { NavGrid, resolveCollision } from './engine/nav.js';
 import { makeHero, loadHeroes, normalizeHero } from './heroes.js';
 import { mat } from './engine/kit.js';
 import { WEAPONS, RARITY, buildWeapon, makePickup, weaponIcon, Trail, Sparks, PICKUP_LINES } from './weapons.js';
-import { spawnZoneEnemies, zoneEnemyTypes, loadEnemyType } from './enemies.js';
-import { makeGlogg } from './loot.js';
+import { spawnZoneEnemies, zoneEnemyTypes, loadEnemyType, Enemy } from './enemies.js';
+import { makeGlogg, ITEMS, ITEM_RARITY, HEAL_DROPS, junkFor, itemIcon, makeItemDrop, TROPHIES, trophyId } from './loot.js';
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');
@@ -39,7 +39,7 @@ const $ = (id) => document.getElementById(id);
 const hud = { zone: $('zone-name'), tip: $('tooltip'), bubble: $('bubble'), fade: $('fade'), card: $('card'),
   cardTrack: $('card-track'), cardTitle: $('card-title'), cardSub: $('card-sub'), doorlist: $('doorlist'), swap: $('swap-btn'),
   hotbar: $('hotbar'), loot: $('loot'), inv: $('inventory'), invBtn: $('inv-btn'),
-  orb: $('orb'), orbFill: $('orb-fill'), orbText: $('orb-text'), foe: $('foe'), nums: $('nums'), hurt: $('hurt') };
+  orb: $('orb'), orbFill: $('orb-fill'), orbText: $('orb-text'), lvl: $('lvl'), xp: $('xp'), quaff: $('quaff'), foe: $('foe'), nums: $('nums'), hurt: $('hurt') };
 
 // ---------- state ----------
 const built = new Map(); // zone id -> built zone (cached)
@@ -62,13 +62,111 @@ let bubbleUntil = 0, nextIdleLine = 12;
 const SAVE_KEY = 'joy.weapons.v1';
 const SIGNATURE = { max: 'fists', kandy: 'whip' };
 const inv = (() => {
-  const def = { owned: [], equipped: {}, dropped: {} };
+  const def = { owned: [], equipped: {}, dropped: {}, bag: [], trophies: [] };
   if (new URLSearchParams(location.search).has('fresh')) return def;
-  try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v && Array.isArray(v.owned)) return { ...def, ...v, owned: v.owned.filter((id) => WEAPONS[id]), dropped: v.dropped || {} }; } catch { /* ignore */ }
+  try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v && Array.isArray(v.owned)) return { ...def, ...v, owned: v.owned.filter((id) => WEAPONS[id]), dropped: v.dropped || {}, bag: (v.bag || []).filter((s) => ITEMS[s.id] && s.n > 0), trophies: (v.trophies || []).filter((b) => TROPHIES[b]) }; } catch { /* ignore */ }
   return def;
 })();
 const saveInv = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(inv)); } catch { /* private mode */ } };
 const slots = () => [SIGNATURE[heroKind], ...inv.owned];
+
+// ---------- experience and levels ----------
+// Kills give XP (the monster's max health, doubled for champions). Each level only raises max
+// health for now. Shared by both heroes, like the bag. Saved in joy.level.v1 (?fresh forgets it).
+const LEVEL_KEY = 'joy.level.v1', MAX_LEVEL = 50, HP_PER_LEVEL = 12;
+const prog = (() => {
+  const def = { xp: 0, level: 1 };
+  if (new URLSearchParams(location.search).has('fresh')) return def;
+  try { const v = JSON.parse(localStorage.getItem(LEVEL_KEY)); if (v && v.level >= 1) return { ...def, ...v }; } catch { /* ignore */ }
+  return def;
+})();
+const saveProg = () => { try { localStorage.setItem(LEVEL_KEY, JSON.stringify(prog)); } catch { /* private mode */ } };
+const xpToNext = (lvl) => Math.round(60 * Math.pow(lvl, 1.5)); // XP from level lvl to lvl+1
+const maxHpFor = (lvl) => 100 + (lvl - 1) * HP_PER_LEVEL;
+const xpFor = (e) => Math.round(e.maxHp * (e.champion ? 2 : 1));
+function renderXp() {
+  const need = xpToNext(prog.level), maxed = prog.level >= MAX_LEVEL;
+  hud.lvl.textContent = prog.level;
+  hud.xp.querySelector('i').style.width = (maxed ? 100 : 100 * prog.xp / need) + '%';
+  hud.xp.querySelector('span').textContent = maxed ? `Level ${prog.level} · maxed out, you absolute unit` : `Level ${prog.level} · ${prog.xp} / ${need} XP`;
+}
+const LEVEL_LINES = {
+  max: ['I feel... slightly less hungover.', 'More health. More glögg capacity.', 'DING. Mom would still be disappointed.', 'Stronger, harder, drunker.'],
+  kandy: ['Mmm. I can take more now.', 'Level up. Somebody is getting punished.', 'Harder to break. Good.', 'DING. Bow down.'],
+};
+function gainXp(n, at) {
+  if (prog.level >= MAX_LEVEL) return;
+  prog.xp += n;
+  floatText(`+${n} XP`, at, { cls: 'xp', y: 2.9, life: 1.2 });
+  let ups = 0;
+  while (prog.level < MAX_LEVEL && prog.xp >= xpToNext(prog.level)) { prog.xp -= xpToNext(prog.level); prog.level++; ups++; }
+  if (prog.level >= MAX_LEVEL) prog.xp = 0;
+  if (ups) {
+    player.maxHp = maxHpFor(prog.level); player.hp = player.maxHp; renderOrb();
+    sparks.burst(tmp.copy(player.pos).setY(1.2), 'confetti', 50);
+    sparks.burst(tmp.copy(player.pos).setY(0.3), 'sparks', 30);
+    hud.orb.classList.remove('ding'); void hud.orb.offsetWidth; hud.orb.classList.add('ding');
+    banner('Level up', `Level ${prog.level}`, `+${HP_PER_LEVEL * ups} max health. Fully healed. Still nobody's favourite.`, '#ffe04a');
+    setTimeout(() => say(pick(LEVEL_LINES[heroKind] || LEVEL_LINES.max), 2.5), 600);
+  }
+  saveProg(); renderXp();
+  if (invOpen) renderInventory();
+}
+
+// ---------- the bag: junk and healing items, in stacks ----------
+const bagFree = () => BAG_CELLS - slots().length - inv.bag.length;
+function addItem(id, n = 1) {
+  const s = inv.bag.find((o) => o.id === id);
+  if (s) s.n += n; else { if (bagFree() <= 0) return false; inv.bag.push({ id, n }); }
+  saveInv(); renderQuaff(); renderInventory();
+  return true;
+}
+function takeItem(id) {
+  const s = inv.bag.find((o) => o.id === id); if (!s) return false;
+  if (--s.n <= 0) inv.bag = inv.bag.filter((o) => o !== s);
+  saveInv(); renderQuaff(); return true;
+}
+const HEAL_LINES = {
+  glogg: ['Glögg!', 'Ahh. Hot wine, cold heart.', 'That one had a raisin in it.', 'Medicinal.'],
+  meatballs: ['Cold meatballs. Breakfast of champions.', 'Mmm, fridge-flavoured.'],
+  herring: ['The herring fights back. I win.', 'Tastes like the harbour. Lovely.'],
+  brandybutter: ['Straight from the tub. No shame.', 'Butter and booze. A balanced diet.'],
+  snaps: ['HELAN GÅR!', 'Burns all the way down. Perfect.'],
+  ham: ['I ate the whole ham. Bone included.', 'Nobody tell mom about the ham.'],
+};
+function useItem(id) {
+  const it = ITEMS[id];
+  if (!it || !player.alive) return;
+  if (it.kind !== 'heal') { say(pick(['What am I supposed to do with that?', 'Not even I would eat that.', 'Maybe somebody will buy it. Some day.']), 2); return; }
+  if (player.hp >= player.maxHp) { say(pick(['Not thirsty. Yet.', "I'm fine. Save it.", 'Full health. Full of something, anyway.']), 1.8); return; }
+  if (!takeItem(id)) return;
+  const heal = Math.round(player.maxHp * it.heal);
+  player.hp = Math.min(player.maxHp, player.hp + heal); renderOrb();
+  floatText('+' + heal, player.pos, { cls: 'heal', y: 2.4 });
+  sparks.burst(tmp.copy(player.pos).setY(1.2), 'glogg', 16);
+  say(pick(HEAL_LINES[id] || HEAL_LINES.glogg), 1.8);
+  renderInventory();
+}
+// F / the flask button: eat whatever heals closest to what's missing, without wasting a ham on a scratch
+function quickHeal() {
+  const heals = inv.bag.filter((s) => ITEMS[s.id].kind === 'heal');
+  if (!heals.length) { say(pick(['Out of glögg. This is a crisis.', 'Nothing to drink. NOTHING.']), 2); return; }
+  const missing = (player.maxHp - player.hp) / player.maxHp;
+  const best = heals.map((s) => ITEMS[s.id]).sort((a, b) => Math.abs(a.heal - missing) - Math.abs(b.heal - missing))[0];
+  useItem(best.id);
+}
+function throwAway(id) {
+  if (!takeItem(id)) return;
+  say(pick(['Into the snow with you.', 'Good riddance.', "Mom can find that behind the sofa in March."]), 1.8);
+  if (invSel === 'item:' + id && !inv.bag.find((o) => o.id === id)) invSel = null;
+  renderInventory();
+}
+function renderQuaff() {
+  const n = inv.bag.reduce((a, s) => a + (ITEMS[s.id].kind === 'heal' ? s.n : 0), 0);
+  hud.quaff.querySelector('b').textContent = n;
+  hud.quaff.classList.toggle('empty', !n);
+}
+hud.quaff.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); quickHeal(); });
 const trail = new Trail(0xffffff); scene.add(trail.mesh);
 const sparks = new Sparks(); scene.add(sparks.group);
 let swing = null, combo = 0, shake = 0;
@@ -159,11 +257,11 @@ function enemyAt() {
   return hits.length ? hits[0].object.userData.enemy : null;
 }
 function pickupAt() {
-  const vis = (zone?.pickups || []).filter((p) => p.visible);
+  const vis = [...(zone?.pickups || []).filter((p) => p.visible), ...(zone?.items || [])];
   if (!vis.length) return null;
   const hits = raycaster.intersectObjects(vis, true);
   if (!hits.length) return null;
-  let o = hits[0].object; while (o && !o.name.startsWith('pickup:')) o = o.parent;
+  let o = hits[0].object; while (o && !o.name.startsWith('pickup:') && !o.name.startsWith('item:')) o = o.parent;
   return o;
 }
 
@@ -181,8 +279,15 @@ const statRow = (label, v, cmp, fmt = (x) => x) => {
   const d = cmp == null ? '' : v > cmp ? `<span class="up">+${fmt(+(v - cmp).toFixed(2))}</span>` : v < cmp ? `<span class="down">${fmt(+(v - cmp).toFixed(2))}</span>` : '';
   return `<tr><td>${label}</td><td>${fmt(v)} ${d}</td></tr>`;
 };
+function stuffDetail(id) {
+  const it = ITEMS[id], r = ITEM_RARITY[it.rarity], s = inv.bag.find((o) => o.id === id);
+  const heal = it.kind === 'heal' ? `<table><tr><td>Heals</td><td>${Math.round(player.maxHp * it.heal)} (${Math.round(it.heal * 100)}%)</td></tr><tr><td>Carrying</td><td>${s?.n || 0}</td></tr></table>` : `<table><tr><td>Carrying</td><td>${s?.n || 0}</td></tr><tr><td>Worth</td><td>Nothing yet</td></tr></table>`;
+  return `<h3 style="color:${r.color}">${it.name}</h3><div class="kind">${it.kind === 'heal' ? `${r.label} · healing` : 'Junk'}</div>${heal}<q>${it.desc}</q>
+    <div class="btns">${it.kind === 'heal' ? `<button data-act="use" data-item="${id}">Eat / drink</button>` : ''}<button data-act="toss" data-item="${id}">Throw away</button></div>`;
+}
 function itemDetail(id) {
   if (!id) return '<p class="hint">Hover or click something in the bag.</p>';
+  if (id.startsWith('item:')) return stuffDetail(id.slice(5));
   const w = WEAPONS[id], r = RARITY[w.rarity], cur = id === hero.weapon ? null : WEAPONS[hero.weapon];
   const avg = (x) => (x.dmg[0] + x.dmg[1]) / 2;
   return `<h3 style="color:${r.color}">${w.name}</h3><div class="kind">${r.label} weapon${id === SIGNATURE[heroKind] ? ' · signature' : ''}${id === hero.weapon ? ' · equipped' : ''}</div>
@@ -199,8 +304,17 @@ function renderInventory() {
     return `<div class="cell item${id === hero.weapon ? ' on' : ''}${id === invSel ? ' sel' : ''}${id === SIGNATURE[heroKind] ? ' sig' : ''}" data-i="${i}" data-id="${id}" style="--rc:${r.color}">
       <img src="${weaponIcon(renderer, id)}" alt="" draggable="false">${i < 9 ? `<b>${i + 1}</b>` : ''}</div>`;
   };
+  const stuff = (s, i) => {
+    const it = ITEMS[s.id], r = ITEM_RARITY[it.rarity];
+    return `<div class="cell stuff${'item:' + s.id === invSel ? ' sel' : ''}" data-i="${i}" data-item="${s.id}" style="--rc:${r.color}">
+      <img src="${itemIcon(s.id)}" alt="" draggable="false">${s.n > 1 ? `<u>${s.n}</u>` : ''}</div>`;
+  };
+  const need = xpToNext(prog.level);
   hud.inv.querySelector('.doll').innerHTML = `
     <div class="who">${hero.name}</div>
+    <div class="stats">Level <b>${prog.level}</b> · Health <b>${Math.ceil(player.hp)} / ${player.maxHp}</b>
+      <div class="xpbar"><i style="width:${prog.level >= MAX_LEVEL ? 100 : 100 * prog.xp / need}%"></i></div>
+      <small>${prog.level >= MAX_LEVEL ? 'Max level' : `${prog.xp} / ${need} XP to level ${prog.level + 1}`} · Kills this session: ${player.kills}</small></div>
     <div class="gear">
       <div class="gslot hat"><span>Head</span><em>Santa hat (welded on)</em></div>
       <div class="gslot weapon" style="--rc:${RARITY[eq.rarity].color}"><span>Right fist</span><img src="${weaponIcon(renderer, hero.weapon)}" alt=""><em style="color:${RARITY[eq.rarity].color}">${eq.name}</em></div>
@@ -208,19 +322,34 @@ function renderInventory() {
       <div class="gslot body"><span>Body</span><em>Nothing better yet</em></div>
       <div class="gslot trinket"><span>Trinket</span><em>Nothing yet</em></div>
     </div>
-    <div class="found">Weapons found: ${inv.owned.length} / ${Object.keys(WEAPONS).length - 2}</div>`;
-  hud.inv.querySelector('.bag').innerHTML = Array.from({ length: Math.max(BAG_CELLS, s.length) }, (_, i) => cell(s[i], i)).join('');
+    <div class="found">Weapons found: ${inv.owned.length} / ${Object.keys(WEAPONS).length - 2}</div>
+    <div class="trophies"><span>Boss trophies ${inv.trophies.length} / ${Object.keys(TROPHIES).length}</span>${Object.entries(TROPHIES).map(([b, t]) => inv.trophies.includes(b)
+      ? `<img src="${itemIcon('trophy_' + b)}" title="${t.name}: ${t.desc.replace(/"/g, '&quot;')}" alt="">` : `<i title="Dropped by ${t.boss}">?</i>`).join('')}</div>`;
+  const n = Math.max(BAG_CELLS, s.length + inv.bag.length);
+  hud.inv.querySelector('.bag').innerHTML = Array.from({ length: n }, (_, i) => (i < s.length ? cell(s[i], i) : inv.bag[i - s.length] ? stuff(inv.bag[i - s.length], i) : cell(null, i))).join('');
   hud.inv.querySelector('.detail').innerHTML = itemDetail(invSel);
 }
 {
   const panel = hud.inv; let drag = null;
   const cellAt = (x, y) => document.elementsFromPoint(x, y).find((e) => e.classList?.contains('cell'));
-  panel.addEventListener('contextmenu', (ev) => { ev.preventDefault(); const c = ev.target.closest('.cell.item'); if (c) dropWeapon(c.dataset.id); });
-  panel.addEventListener('pointerover', (ev) => { const c = ev.target.closest('.cell.item'); if (c && !drag) panel.querySelector('.detail').innerHTML = itemDetail(c.dataset.id); });
-  panel.addEventListener('pointerout', (ev) => { if (ev.target.closest('.cell.item') && !drag) panel.querySelector('.detail').innerHTML = itemDetail(invSel); });
+  panel.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    const c = ev.target.closest('.cell.item'); if (c) dropWeapon(c.dataset.id);
+    const st = ev.target.closest('.cell.stuff'); if (st) { const it = ITEMS[st.dataset.item]; if (it.kind === 'heal') useItem(it.id); else throwAway(it.id); }
+  });
+  const key = (c) => (c.dataset.item ? 'item:' + c.dataset.item : c.dataset.id);
+  panel.addEventListener('pointerover', (ev) => { const c = ev.target.closest('.cell.item, .cell.stuff'); if (c && !drag) panel.querySelector('.detail').innerHTML = itemDetail(key(c)); });
+  panel.addEventListener('pointerout', (ev) => { if (ev.target.closest('.cell.item, .cell.stuff') && !drag) panel.querySelector('.detail').innerHTML = itemDetail(invSel); });
   panel.addEventListener('click', (ev) => {
     const b = ev.target.closest('button[data-act]');
-    if (b) { if (b.dataset.act === 'equip') equip(b.dataset.id); else dropWeapon(b.dataset.id); return; }
+    if (b) {
+      const a = b.dataset.act;
+      if (a === 'equip') equip(b.dataset.id); else if (a === 'drop') dropWeapon(b.dataset.id);
+      else if (a === 'use') useItem(b.dataset.item); else if (a === 'toss') throwAway(b.dataset.item);
+      return;
+    }
+    const st = ev.target.closest('.cell.stuff');
+    if (st) { invSel = 'item:' + st.dataset.item; renderInventory(); return; }
     if (ev.target.closest('.close')) toggleInventory(false);
   });
   panel.addEventListener('pointerdown', (ev) => {
@@ -390,13 +519,14 @@ const combat = {
     sparks.burst(tmp.copy(e.pos).setY(e.def.h * 0.5 + e.pos.y), e.def.fx || 'blood', e.champion ? 60 : 26);
     if (player.target === e) player.target = null;
     showFoe(e, 1.5);
-    // glögg: the only healing in this town
-    if (e.champion || Math.random() < 0.35) dropGlogg(e.pos.x, e.pos.z);
+    dropLoot(e);
     if (e.champion) {
-      dropGlogg(e.pos.x + 0.7, e.pos.z + 0.3); shake = Math.max(shake, 0.25);
+      shake = Math.max(shake, 0.25);
       banner('Champion slain', e.name, pick(KILL_LINES[heroKind]));
     } else if (Math.random() < 0.25) say(pick(KILL_LINES[heroKind]), 2.2);
     if (zone.enemies.every((o) => !o.alive)) zone.clearedAt = clock.elapsedTime;
+    if (e === krampus.active) finale();
+    gainXp(xpFor(e), e.pos); // after the champion banner, so a level-up banner wins
   },
   onAggro(e) {
     if (clock.elapsedTime - lastTaunt < 3 || !e.def.lines || Math.random() > (e.champion ? 1 : 0.4)) return;
@@ -404,22 +534,99 @@ const combat = {
     floatText(pick(e.def.lines), e.pos, { cls: 'taunt' + (e.champion ? ' champ' : ''), y: e.def.h + 0.4, life: 2.6 });
   },
 };
-function banner(top, title, sub) {
-  hud.loot.innerHTML = `<small>${top}</small><b style="color:#ff7a1a">${title}</b><q>${sub}</q>`;
+function banner(top, title, sub, color = '#ff7a1a') {
+  hud.loot.innerHTML = `<small>${top}</small><b style="color:${color}">${title}</b><q>${sub}</q>`;
   hud.loot.classList.remove('show'); void hud.loot.offsetWidth; hud.loot.classList.add('show');
   clearTimeout(collect.t); collect.t = setTimeout(() => hud.loot.classList.remove('show'), 3800);
 }
+// ---------- what monsters drop ----------
+// Glögg mugs (drunk on the spot if you're hurt, otherwise into the bag), junk, healing items and
+// now and then a weapon you haven't found yet. Champions always cough up a pile.
+function freeSpot(x, z) { const c = nav.nearestFree(...nav.toCell(x, z)); return c ? nav.center(c[0], c[1]) : { x, z }; }
+function scatter(e, i, n) { const a = (i / Math.max(1, n)) * Math.PI * 2 + Math.random(); const r = n > 1 ? 0.6 + Math.random() * 0.4 : 0.2; return freeSpot(e.pos.x + Math.cos(a) * r, e.pos.z + Math.sin(a) * r); }
 function dropGlogg(x, z) {
-  const c = nav.nearestFree(...nav.toCell(x, z)); const at = c ? nav.center(c[0], c[1]) : { x, z };
+  const at = freeSpot(x, z);
   const g = makeGlogg(); g.position.set(at.x, 0, at.z); zone.group.add(g);
   (zone.potions ||= []).push(g);
+}
+function dropItem(id, at) {
+  const g = makeItemDrop(id); g.position.set(at.x, 0, at.z); g.userData.armed = true; zone.group.add(g);
+  (zone.items ||= []).push(g);
+}
+function dropWeaponFrom(e, at) {
+  // a weapon nobody owns that isn't already lying around in this zone
+  const lying = new Set((zone.pickups || []).map((p) => p.userData.id));
+  const pool = Object.keys(WEAPONS).filter((id) => !SIGNATURE_IDS.has(id) && !inv.owned.includes(id) && !lying.has(id));
+  if (!pool.length) return false;
+  const id = pick(pool);
+  inv.dropped[id] = { zone: zone.def.id, x: at.x, z: at.z }; saveInv();
+  zonePickups(zone);
+  floatText(`${WEAPONS[id].name}!`, at, { cls: 'drop', y: 1.8, life: 2.2 });
+  return true;
+}
+const SIGNATURE_IDS = new Set(Object.values(SIGNATURE));
+function dropLoot(e) {
+  const drops = [];
+  const junk = junkFor(zone.def.id);
+  const tid = trophyId(e.def.id);
+  if (tid && !inv.trophies.includes(e.def.id) && !(zone.items || []).some((g) => g.userData.id === tid)) drops.push(tid);
+  if (e.def.id === 'krampus') drops.push('glogg', 'glogg', 'glogg', 'ham', 'ham', 'krampushorn', 'weapon');
+  else if (e.champion) {
+    drops.push('glogg', 'glogg', pick(['snaps', 'ham', 'ham']), pick(junk), pick(junk));
+    if (Math.random() < 0.6) drops.push('weapon');
+  } else {
+    if (Math.random() < 0.3) drops.push('glogg');
+    if (Math.random() < 0.45) drops.push(pick(junk));
+    if (Math.random() < 0.14) drops.push(pick(HEAL_DROPS));
+    if (Math.random() < 0.04) drops.push('weapon');
+  }
+  drops.forEach((d, i) => {
+    const at = scatter(e, i, drops.length);
+    if (d === 'glogg') dropGlogg(at.x, at.z);
+    else if (d === 'weapon') dropWeaponFrom(e, at);
+    else dropItem(d, at);
+  });
+}
+function collectTrophy(it) {
+  if (!inv.trophies.includes(it.bossType)) inv.trophies.push(it.bossType);
+  saveInv();
+  const n = inv.trophies.length, all = Object.keys(TROPHIES).length;
+  sparks.burst(tmp.copy(player.pos).setY(1), 'hellfire', 40);
+  banner(`Boss trophy ${n} / ${all}`, it.name, n >= all ? 'You have them all. Take them to the altar on the town square. Something is waiting.' : it.desc, '#ff8a2a');
+  setTimeout(() => say(n >= all ? pick(['That\'s all of them. Time to ruin Christmas properly.', 'Town square. Altar. Let\'s summon something stupid.']) : pick(['Ooh, a souvenir.', 'Going on the mantelpiece.', 'Another one for the altar.']), 2.6), 700);
+  renderInventory();
+}
+function updateItems(dt, t) {
+  if (!zone.items?.length) return;
+  for (const g of zone.items) {
+    g.userData.update(dt, t);
+    if (!player.alive || player.transitioning) continue;
+    const dist = Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z);
+    if (!g.userData.armed) { if (dist > 1.2) g.userData.armed = true; continue; }
+    if (dist < 0.75) {
+      const id = g.userData.id, it = ITEMS[id];
+      if (it.kind === 'trophy') { g.userData.taken = true; g.removeFromParent(); collectTrophy(it); continue; }
+      if (!addItem(id)) { g.userData.armed = false; say(pick(['My pockets are full of crap.', 'Bag is full. Throw some junk out.']), 2); continue; }
+      g.userData.taken = true; g.removeFromParent();
+      floatText(it.name, g.position, { cls: 'got ' + it.rarity, y: 1.4, life: 1.6 });
+    }
+  }
+  zone.items = zone.items.filter((g) => !g.userData.taken);
 }
 function updatePotions(dt, t) {
   for (const g of zone.potions || []) {
     g.userData.update(dt, t);
     if (!player.alive || g.userData.taken) continue;
-    if (Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z) < 0.8) {
-      if (player.hp >= player.maxHp) continue; // save it for later
+    const gd = Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z);
+    if (gd > 1.3) g.userData.full = false;
+    if (gd < 0.8) {
+      if (player.hp >= player.maxHp) { // not hurt: pocket it for later
+        if (g.userData.full) continue; // bag was full last time; walk away and back
+        if (!addItem('glogg')) { g.userData.full = true; continue; }
+        g.userData.taken = true; g.removeFromParent();
+        floatText(ITEMS.glogg.name, g.position, { cls: 'got common', y: 1.4, life: 1.6 });
+        continue;
+      }
       g.userData.taken = true; g.removeFromParent();
       const heal = Math.round(player.maxHp * 0.35);
       player.hp = Math.min(player.maxHp, player.hp + heal); renderOrb();
@@ -430,6 +637,89 @@ function updatePotions(dt, t) {
   }
   if (zone.potions) zone.potions = zone.potions.filter((g) => !g.userData.taken);
 }
+// ---------- the altar on the town square and the final boss ----------
+// Eight candles, one per boss trophy. With all of them, step on it and Krampus rises from the flames.
+// The trophies are spent when he dies (die to him and they stay yours: go back and try again).
+const ALTAR_ZONE = 'street';
+const krampus = { active: null, summoning: false, lastNag: -99 };
+function pentagramTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.strokeStyle = '#ff2a10'; g.lineWidth = 14; g.shadowColor = '#ff4000'; g.shadowBlur = 24;
+  g.beginPath(); g.arc(256, 256, 230, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(256, 256, 196, 0, Math.PI * 2); g.stroke();
+  g.beginPath();
+  for (let i = 0; i <= 5; i++) { const a = Math.PI + (i * 4 * Math.PI) / 5; const x = 256 + Math.sin(a) * 196, y = 256 + Math.cos(a) * 196; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+  g.font = 'bold 34px serif'; g.fillStyle = '#ff5020'; g.textAlign = 'center';
+  'HAIL SANTA ✠ FUCK OFF ✠ '.split('').forEach((ch, i, a) => { g.save(); g.translate(256, 256); g.rotate((i / a.length) * Math.PI * 2); g.fillText(ch, 0, -206); g.restore(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildAltar(z) {
+  const at = z.def.summon || { x: 0, z: 3.8 };
+  const g = new THREE.Group(); g.name = 'altar'; g.position.set(at.x, 0, at.z);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), new THREE.MeshBasicMaterial({ map: pentagramTex(), transparent: true, depthWrite: false, opacity: 0.55 }));
+  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.025; g.add(disc);
+  const wax = new THREE.MeshStandardMaterial({ color: 0x1a1010, roughness: 0.6 });
+  const candles = Object.keys(TROPHIES).map((boss, i) => {
+    const a = (i / 8) * Math.PI * 2, c = new THREE.Group(); c.position.set(Math.sin(a) * 1.55, 0, Math.cos(a) * 1.55); g.add(c);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.36, 8), wax); body.position.y = 0.18; body.castShadow = true; c.add(body);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 6), new THREE.MeshBasicMaterial({ color: 0xffa030 })); flame.position.y = 0.45; c.add(flame);
+    return { boss, flame };
+  });
+  const light = new THREE.PointLight(0xff3010, 0, 6, 1.5); light.position.y = 1; g.add(light);
+  z.group.add(g);
+  z.altar = { g, at, disc, candles, light };
+}
+function updateAltar(dt, t) {
+  const a = zone.altar; if (!a) return;
+  const n = inv.trophies.length, all = Object.keys(TROPHIES).length, ready = n >= all && !krampus.active && !krampus.summoning;
+  for (const c of a.candles) { const lit = inv.trophies.includes(c.boss); c.flame.visible = lit; if (lit) c.flame.scale.y = 1 + Math.sin(t * 13 + c.boss.length) * 0.25; }
+  a.disc.material.opacity = ready ? 0.7 + Math.sin(t * 5) * 0.3 : 0.25 + n * 0.05;
+  a.light.intensity = ready ? 6 + Math.sin(t * 5) * 3 : n * 0.4;
+  if (!player.alive || player.transitioning || krampus.active || krampus.summoning) return;
+  if (Math.hypot(player.pos.x - a.at.x, player.pos.z - a.at.z) > 1.2) return;
+  if (ready) summonKrampus();
+  else if (t - krampus.lastNag > 6) {
+    krampus.lastNag = t;
+    const missing = Object.keys(TROPHIES).filter((b) => !inv.trophies.includes(b)).map((b) => TROPHIES[b].boss);
+    say(n ? `${n} of ${all} candles lit. Still need: ${missing.slice(0, 3).join(', ')}${missing.length > 3 ? '...' : ''}` : 'A pentagram. Eight candles. Every boss in town has something that goes here.', 4);
+  }
+}
+async function summonKrampus() {
+  krampus.summoning = true;
+  const z = zone, at = z.altar.at;
+  say(pick(['Ho ho... oh no.', 'What could possibly go wrong.']), 2);
+  for (let i = 0; i < 10; i++) { sparks.burst(new THREE.Vector3(at.x + (Math.random() - 0.5) * 2, 0.2, at.z + (Math.random() - 0.5) * 2), 'hellfire', 30); shake = Math.max(shake, 0.2); await wait(120); }
+  banner('The final boss', 'KRAMPUS RISES FROM THE FLAMES', 'Santa\'s dead but not yet gone. Neither are you, yet.', '#ff3010');
+  try {
+    const [kt, imp, bat] = await Promise.all(['krampus', 'choirimp', 'hellbat'].map((id) => loadEnemyType(id)));
+    if (zone !== z) return; // left before he finished rising
+    const spawn = (tpl, x, zz, o) => { const c = nav.nearestFree(...nav.toCell(x, zz)); const p = c ? nav.center(c[0], c[1]) : { x, z: zz }; const e = new Enemy(tpl, p.x, p.z, o); e.aggro = true; z.group.add(e.root); return e; };
+    const list = [spawn(kt, at.x, at.z - 0.5, { champion: true, name: 'KRAMPUS, Your Final Gift' })];
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; list.push(spawn(i % 2 ? bat : imp, at.x + Math.sin(a) * 3, at.z + Math.cos(a) * 3)); }
+    krampus.active = list[0];
+    z.enemies = [...(z.enemies || []).filter((e) => e.alive), ...list]; z.hittables = z.enemies.filter((e) => e.alive); z.clearedAt = null;
+    for (const e of list) sparks.burst(tmp.copy(e.pos).setY(1), 'hellfire', 40);
+    showFoe(list[0], 4);
+    floatText(pick(kt.def.lines), list[0].pos, { cls: 'taunt champ', y: 4.4, life: 3 });
+  } finally { krampus.summoning = false; }
+}
+async function finale() {
+  inv.trophies = []; saveInv(); krampus.active = null;
+  await wait(2500);
+  hud.fade.style.opacity = 1; await wait(600);
+  const cards = [['Krampus is dead', 'MERRY FUCKING CHRISTMAS', 'Santa is gone. The town is quiet. Mom still wants to talk about the carpet.'],
+    ['Track 10', 'Fuck Off..', '"Motherfuckers, are you still here?"'], ['Track 10', 'Fuck Off..', '"Fuck off. Really. Go fuck yourselves."'],
+    ['Gingerdread', 'Thanks for playing', 'The bosses grow their trophies back. Krampus can always be summoned again.']];
+  for (const [a, b, c] of cards) {
+    hud.cardTrack.textContent = a; hud.cardTitle.textContent = b; hud.cardSub.textContent = c;
+    hud.card.classList.add('show'); await wait(2600); hud.card.classList.remove('show'); await wait(350);
+  }
+  hud.fade.style.opacity = 0;
+  say(pick(heroKind === 'max' ? ['...encore?', 'Best Christmas ever.'] : ['Was that it? Again.', 'Good boy, Krampus. Good boy.']), 3);
+  renderInventory();
+}
+
 async function playerDies(from) {
   player.alive = false; player.hp = 0; player.path = []; player.target = null; marker.visible = false; renderOrb();
   swing = null; trail.on = false;
@@ -481,6 +771,7 @@ function enterZone(id, doorId, { instant = false } = {}) {
   scene.fog = def.fog ? new THREE.Fog(def.fog[0], def.fog[1], def.fog[2]) : null;
   nav = new NavGrid(zone.bounds, zone.colliders);
   zonePickups(zone);
+  if (id === ALTAR_ZONE && !zone.altar) buildAltar(zone);
   player.target = null; foeShown = null;
   populate(zone);
   swing = null; trail.on = false; trail.pts.length = 0;
@@ -621,7 +912,12 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (foe) { showFoe(foe, 0.6); hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'pointer'; return; }
   const item = pickupAt();
   const door = !item && doorAt(ev, p);
-  if (item) {
+  if (item && item.name.startsWith('item:')) {
+    const it = ITEMS[item.userData.id], r = ITEM_RARITY[it.rarity];
+    hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
+    hud.tip.innerHTML = `<span style="color:${r.color}">${it.name}</span><small>${it.kind === 'heal' ? 'Healing' : 'Junk'} · walk over it to pick up</small>`;
+    renderer.domElement.style.cursor = 'pointer';
+  } else if (item) {
     const w = WEAPONS[item.userData.id], r = RARITY[w.rarity];
     hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
     hud.tip.innerHTML = `<span style="color:${r.color}">${w.name}</span><small>${r.label} weapon · click to pick up</small>`;
@@ -629,6 +925,11 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   } else if (door) {
     hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
     hud.tip.innerHTML = `${door.label}${door.sub ? `<small>${door.sub}</small>` : ''}`;
+    renderer.domElement.style.cursor = 'pointer';
+  } else if (zone.altar && p && Math.hypot(p.x - zone.altar.at.x, p.z - zone.altar.at.z) < 1.7) {
+    const n = inv.trophies.length, all = Object.keys(TROPHIES).length;
+    hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
+    hud.tip.innerHTML = `<span style="color:#ff5020">The Unholy Altar</span><small>${krampus.active ? 'Krampus is loose. Kill him.' : n >= all ? 'All eight trophies. Step on it to summon the final boss.' : `${n} / ${all} boss trophies. Every boss drops one.`}</small>`;
     renderer.domElement.style.cursor = 'pointer';
   } else { hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'crosshair'; }
 });
@@ -642,6 +943,7 @@ window.addEventListener('keydown', (ev) => {
   if (hero && !ev.repeat && /^[1-9]$/.test(k)) { const id = slots()[+k - 1]; if (id) equip(id); }
   if ((k === 'i' || (k === 'escape' && invOpen)) && hero && !ev.repeat) toggleInventory();
   if (k === 'tab' && hero) { ev.preventDefault(); cycleWeapon(ev.shiftKey ? -1 : 1); }
+  if (k === 'f' && hero && !ev.repeat) quickHeal();
   if (k === 'm' && !ev.repeat) hud.doorlist.style.display = hud.doorlist.style.display === 'block' ? 'none' : 'block';
 });
 window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
@@ -723,7 +1025,7 @@ function tick() {
       if (zone.enemies.some((e) => e.gone)) { zone.enemies = zone.enemies.filter((e) => !e.gone || !e.alive); zone.hittables = zone.enemies.filter((e) => e.alive); }
       else zone.hittables = zone.enemies.filter((e) => e.alive);
     }
-    updatePotions(dt, t);
+    updatePotions(dt, t); updateItems(dt, t); updateAltar(dt, t);
     if (player.alive && player.hp < player.maxHp && t - player.lastHurt > 4) { player.hp = Math.min(player.maxHp, player.hp + dt * 3); renderOrb(); }
     hud.hurt.style.opacity = Math.max(0, (+hud.hurt.style.opacity || 0) - dt * 1.5);
     updateFoe(); updateNums(dt); updateMinimap(dt);
@@ -754,7 +1056,8 @@ async function start(kind) {
   const params = new URLSearchParams(location.search);
   const z = ZONES[params.get('zone')] ? params.get('zone') : START_ZONE;
   enterZone(z, 'start', { instant: true });
-  renderOrb();
+  player.maxHp = maxHpFor(prog.level); player.hp = player.maxHp;
+  renderOrb(); renderXp(); renderQuaff();
   setTimeout(prefetchEnemies, 4000);
   hud.cardTrack.textContent = 'Gingerdread presents';
   hud.cardTitle.textContent = 'The Joy of Giving';
@@ -770,5 +1073,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { inv, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { inv, prog, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;

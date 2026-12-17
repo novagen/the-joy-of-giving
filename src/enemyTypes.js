@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { Vector3 as V } from 'three';
 
 // Every monster in the game. Models (see tools/enemies/README.md for where they come from):
@@ -200,6 +201,26 @@ export const ENEMY_TYPES = {
     paint: { Demon_Main: 0xc0141c }, emissive: 0x200000,
     props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.15, -h.size.z * 0.05)), h.size.x * 0.3); k.beard(h.chin, h.size.x * 0.28); },
     lines: ["He knows when you've been sleeping. He WATCHED.", 'HO HO HO. HELL. HELL. HELL.', 'Merry Christmas, motherfucker.'],
+  },
+  // ---------- the final boss, summoned at the town square with every boss trophy ----------
+  krampus: {
+    name: 'Krampus', model: 'yeti', family: 'big', h: 3.9, hp: 600, dmg: [12, 20], walk: 1.0, run: 2.9, reach: 1.8, rate: 1.5, radius: 1.0, fx: 'hellfire',
+    paint: { Yeti_Main: 0x1c120c, Yeti_Secondary: 0x8a1010 }, emissive: 0x300000,
+    props: (g, k) => {
+      const h = k.head(), r = h.size.x, horn = k.std(0x1a1410, { roughness: 0.4 });
+      for (const s of [1, -1]) { // big curled goat horns
+        for (let i = 0; i < 4; i++) {
+          const c = k.mesh(new THREE.ConeGeometry(r * (0.16 - i * 0.03), r * 0.45, 7), horn,
+            h.top.clone().add(new V(s * r * (0.25 + i * 0.14), -r * 0.05 + i * r * 0.22 - (i > 2 ? r * 0.25 : 0), -i * r * 0.08)), /head/i, [-0.3 * i, 0, -s * (0.5 + i * 0.45)]);
+          c.castShadow = true;
+        }
+      }
+      // the long red tongue, and a collar of sleigh bells
+      k.mesh(new THREE.BoxGeometry(r * 0.16, r * 0.04, r * 0.7), k.std(0xd02040, { roughness: 0.3 }), h.chin.clone().add(new V(0, -r * 0.1, r * 0.3)), /head/i, [0.7, 0, 0]);
+      k.collar(k.boneWorld(/neck/i), r * 0.55, { spikes: 10 });
+      k.santaHat(h.top.clone().add(new V(r * 0.05, -h.size.y * 0.1, 0)), r * 0.22, { tilt: 0.5 });
+    },
+    lines: ['KRAMPUS RISES FROM THE FLAMES!', 'YOUR FINAL GIFT IS AGONY!', 'Into the sack. INTO THE SACK.', "Santa's dead. I'm what's left."],
   },
 };
 for (const [id, d] of Object.entries(ENEMY_TYPES)) d.id = id;
