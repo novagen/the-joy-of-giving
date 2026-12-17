@@ -111,7 +111,7 @@ It needs the repo secret `FIREBASE_SERVICE_ACCOUNT`: the JSON key of a Google Cl
 **Firebase Hosting Admin** and **API Keys Viewer** roles. Manual deploy:
 `npm run build && npx firebase-tools deploy --only hosting --project stupid-game-9feff`.
 
-GitHub Pages is not used (the repo is private); the old Pages workflow has been removed.
+GitHub Pages is not used; the old Pages workflow was removed when the game moved to Firebase.
 
 ## Code map
 
