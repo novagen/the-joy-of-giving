@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ZONES, START_ZONE } from './world/index.js';
 import { NavGrid, resolveCollision } from './engine/nav.js';
-import { makeSinger, makeKandy, animateHero } from './heroes.js';
+import { makeHero, loadHeroes, normalizeHero } from './heroes.js';
 import { mat } from './engine/kit.js';
 
 // ---------- renderer / scene / camera ----------
@@ -40,7 +40,7 @@ const hud = { zone: $('zone-name'), tip: $('tooltip'), bubble: $('bubble'), fade
 const built = new Map(); // zone id -> built zone (cached)
 let zone = null; // current built zone
 let nav = null;
-let hero = null; let heroKind = 'singer';
+let hero = null; let heroKind = 'max';
 const player = { pos: new THREE.Vector3(), rot: 0, path: [], transitioning: false };
 const keys = new Set();
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.38, 20), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.8 }));
@@ -52,12 +52,13 @@ const timer = new THREE.Timer();
 const clock = { get elapsedTime() { return timer.getElapsed(); } };
 let bubbleUntil = 0, nextIdleLine = 12;
 
-function setHero(kind) {
-  heroKind = kind;
-  if (hero) scene.remove(hero.root);
-  hero = kind === 'kandy' ? makeKandy() : makeSinger();
+async function setHero(kind) {
+  heroKind = normalizeHero(kind);
+  const next = await makeHero(heroKind);
+  if (hero) hero.detach();
+  hero = next;
   hero.root.position.copy(player.pos); hero.root.rotation.y = player.rot;
-  hero.root.scale.setScalar(1.15);
+  hero.root.scale.setScalar(1.08); // ~1.95 m body, ~2.2 m with the hat; doors are 2.6
   scene.add(hero.root);
   hud.swap.textContent = `Playing: ${hero.name} (C to swap)`;
 }
@@ -179,12 +180,16 @@ window.addEventListener('wheel', (ev) => { zoom = Math.min(1.6, Math.max(0.55, z
 window.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   keys.add(k);
-  if (k === 'c' && hero && !ev.repeat) { setHero(heroKind === 'singer' ? 'kandy' : 'singer'); say(pick(hero.lines.enter), 2.5); }
+  if (k === 'c' && hero && !ev.repeat) swapHero();
+  if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); attack(); }
   if (k === 'm' && !ev.repeat) hud.doorlist.style.display = hud.doorlist.style.display === 'block' ? 'none' : 'block';
 });
 window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
-hud.swap.addEventListener('click', () => { setHero(heroKind === 'singer' ? 'kandy' : 'singer'); say(pick(hero.lines.enter), 2.5); });
+hud.swap.addEventListener('click', () => swapHero());
+async function swapHero() { await setHero(heroKind === 'max' ? 'kandy' : 'max'); say(pick(hero.lines.enter), 2.5); }
+// no enemies yet: Space just swings at the air (punch / whip crack)
+function attack() { if (hero.busy) return; hero.play(hero.attackClip); }
 
 // ---------- loop ----------
 const tmp = new THREE.Vector3();
@@ -228,7 +233,7 @@ function tick() {
     }
     hero.root.position.copy(player.pos); hero.root.rotation.y = player.rot;
     heroLight.position.set(player.pos.x, 3.2, player.pos.z);
-    animateHero(hero, t, moving, dt);
+    hero.update(dt, { moving, talking: t < bubbleUntil - 0.3 });
     // doors
     if (!player.transitioning) for (const d of zone.doors) {
       const r = d.rect;
@@ -255,9 +260,9 @@ function tick() {
 renderer.setAnimationLoop(tick);
 
 // ---------- start ----------
-function start(kind) {
+async function start(kind) {
+  await setHero(kind);
   document.getElementById('splash').classList.add('gone');
-  setHero(kind);
   const params = new URLSearchParams(location.search);
   const z = ZONES[params.get('zone')] ? params.get('zone') : START_ZONE;
   enterZone(z, 'start', { instant: true });
@@ -267,7 +272,9 @@ function start(kind) {
   hud.card.classList.add('show');
   setTimeout(() => { hud.card.classList.remove('show'); hud.fade.style.opacity = 0; say("Oh no. Mom's carpet.", 3.5); }, 1800);
 }
-document.querySelectorAll('#splash button').forEach((b) => b.addEventListener('click', () => start(b.dataset.hero)));
+const heroButtons = document.querySelectorAll('#splash button');
+heroButtons.forEach((b) => { b.disabled = true; b.addEventListener('click', () => start(b.dataset.hero)); });
+loadHeroes().then(() => heroButtons.forEach((b) => { b.disabled = false; }));
 // ?hero=kandy&zone=street skips the splash (handy for testing)
 const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
