@@ -439,6 +439,9 @@ export class ZoneKit {
       bounds: this.bounds,
       updaters: this.updaters,
       occluders: this.occluders || [],
+      layout: this.layout || null, // dungeon zones: the parsed ASCII map (minimap, spawns)
+      packs: this.packs || null, // dungeon zones: where monster packs stand
+      bossSpot: this.bossSpot || null,
     };
   }
 }

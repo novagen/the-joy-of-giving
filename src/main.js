@@ -493,6 +493,43 @@ function enterZone(id, doorId, { instant = false } = {}) {
   if (!instant) say(pick(hero.lines.enter), 3);
 }
 
+// ---------- automap for dungeon zones: what you've seen, turned with the camera ----------
+const mini = document.createElement('canvas'); mini.id = 'minimap'; mini.width = mini.height = 200;
+document.getElementById('hud').appendChild(mini);
+const miniG = mini.getContext('2d');
+let miniT = 0;
+function updateMinimap(dt) {
+  const L = zone?.layout;
+  mini.style.display = L ? 'block' : 'none';
+  if (!L || (miniT -= dt) > 0) return;
+  miniT = 0.12;
+  const seen = (zone.seen ||= new Uint8Array(L.W * L.H));
+  const [pi, pj] = L.toCell(player.pos.x, player.pos.z), R = 4;
+  for (let j = pj - R; j <= pj + R; j++) for (let i = pi - R; i <= pi + R; i++) if (i >= 0 && j >= 0 && i < L.W && j < L.H && (i - pi) ** 2 + (j - pj) ** 2 <= R * R + 1) seen[j * L.W + i] = 1;
+  const g = miniG, c = L.cell;
+  g.clearRect(0, 0, 200, 200);
+  g.save(); g.translate(100, 100); g.rotate(camYaw); g.scale(2.6, 2.6); g.translate(-player.pos.x, -player.pos.z);
+  for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) {
+    if (!seen[j * L.W + i]) continue;
+    const ch = L.get(i, j); if (ch === ' ') continue;
+    g.fillStyle = L.isWall(ch) ? 'rgba(220,190,150,.9)' : L.isDoor(ch) ? '#ff3020' : 'rgba(90,60,50,.55)';
+    const x = L.x(i) - c / 2, z = L.z(j) - c / 2;
+    if (L.isWall(ch)) g.fillRect(x + c * 0.25, z + c * 0.25, c * 0.5, c * 0.5); else g.fillRect(x, z, c, c);
+    if (L.isWall(ch)) { // join walls to their neighbours so they read as lines
+      if (L.isWall(L.get(i + 1, j)) || L.isDoor(L.get(i + 1, j))) g.fillRect(x + c * 0.5, z + c * 0.25, c, c * 0.5);
+      if (L.isWall(L.get(i, j + 1)) || L.isDoor(L.get(i, j + 1))) g.fillRect(x + c * 0.25, z + c * 0.5, c * 0.5, c);
+    }
+  }
+  g.fillStyle = '#ff2a20';
+  for (const e of zone.enemies || []) { // monsters close by, in places you've seen
+    const [ei, ej] = L.toCell(e.pos.x, e.pos.z);
+    if (!e.alive || !seen[ej * L.W + ei] || Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) > 14) continue;
+    g.beginPath(); g.arc(e.pos.x, e.pos.z, e.champion ? 1.2 : 0.6, 0, 7); g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#7fd0ff'; g.beginPath(); g.arc(100, 100, 3.5, 0, 7); g.fill();
+}
+
 function snapCamera() {
   camTarget.copy(player.pos);
   camera.position.copy(camTarget).addScaledVector(CAM_OFFSET, zoom);
@@ -689,7 +726,7 @@ function tick() {
     updatePotions(dt, t);
     if (player.alive && player.hp < player.maxHp && t - player.lastHurt > 4) { player.hp = Math.min(player.maxHp, player.hp + dt * 3); renderOrb(); }
     hud.hurt.style.opacity = Math.max(0, (+hud.hurt.style.opacity || 0) - dt * 1.5);
-    updateFoe(); updateNums(dt);
+    updateFoe(); updateNums(dt); updateMinimap(dt);
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));

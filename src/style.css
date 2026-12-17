@@ -140,3 +140,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #nums .num.heal { color: #60ff70; }
 #nums .num.taunt { font: italic 700 14px Georgia, serif; color: #ffe8d0; background: rgba(20,0,0,.7); padding: 3px 8px; border-radius: 6px; text-shadow: none; }
 #nums .num.taunt.champ { color: #ffb060; border: 1px solid #a33; font-size: 16px; }
+/* automap in dungeon zones */
+#minimap { position: absolute; top: 104px; right: 18px; width: 200px; height: 200px; display: none; border-radius: 50%;
+  background: radial-gradient(circle, rgba(10,3,2,.7) 62%, rgba(10,3,2,0) 72%); pointer-events: none; }
+@media (max-width: 700px) { #minimap { width: 120px; height: 120px; top: 96px; right: 8px; } }

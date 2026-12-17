@@ -282,7 +282,11 @@ export class Enemy {
     const dx = player.pos.x - this.pos.x, dz = player.pos.z - this.pos.z;
     const dist = Math.hypot(dx, dz);
     const reach = def.reach + this.radius;
-    if (!this.aggro && player.alive && dist < (def.aggro ?? 7)) { this.aggro = true; ctx.onAggro?.(this); }
+    // notice the hero when close and not behind a wall; the rest of the pack comes along
+    if (!this.aggro && player.alive && dist < (def.aggro ?? 7) && (dist < 2 || nav.lineFree(this.pos.x, this.pos.z, player.pos.x, player.pos.z))) {
+      this.aggro = true; ctx.onAggro?.(this);
+      if (this.pack != null) for (const o of ctx.enemies) if (o.pack === this.pack && o.alive && !o.aggro) o.aggro = true;
+    }
     if (this.aggro && (!player.alive || dist > 18)) { this.aggro = false; this.path = []; }
     let move = 0, faceTo = null;
     this.cool -= dt;
@@ -403,6 +407,57 @@ export function zoneEnemyTypes(def) {
   return [...ids];
 }
 
+// Dungeon zones: monsters stand in packs at the map's pack spots (a mix of types in each),
+// the champion at the boss spot. Members stand around their pack's spot, never through a wall.
+function placePacks(zone, nav, list, rand) {
+  const out = [], taken = [];
+  const champ = list.filter((e) => e.champion), mobs = list.filter((e) => !e.champion);
+  for (let i = mobs.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [mobs[i], mobs[j]] = [mobs[j], mobs[i]]; }
+  const packs = zone.packs.map((p, i) => ({ ...p, id: i, members: [] }));
+  mobs.forEach((e, i) => packs[i % packs.length].members.push(e));
+  const spotNear = (cx, cz, minD) => {
+    for (let r = 0; r < 4; r += 0.35) for (let a = 0, n = r ? 7 : 1; a < n; a++) {
+      const ang = rand() * Math.PI * 2, x = cx + Math.cos(ang) * r, z = cz + Math.sin(ang) * r;
+      const c = nav.toCell(x, z);
+      if (!nav.free(...c) || !nav.lineFree(cx, cz, x, z)) continue;
+      if (taken.some((t) => Math.hypot(t.x - x, t.z - z) < minD)) continue;
+      return { x, z };
+    }
+    return null;
+  };
+  for (const p of packs) for (const e of p.members) {
+    const s = spotNear(p.x, p.z, 1.15); if (!s) continue;
+    taken.push(s); out.push({ e, x: s.x, z: s.z, pack: p.id });
+  }
+  for (const e of champ) {
+    const b = zone.bossSpot || packs[packs.length - 1];
+    const s = spotNear(b.x, b.z, 1.6) || b; taken.push(s); out.push({ e, x: s.x, z: s.z, pack: 'boss' });
+  }
+  return out;
+}
+
+// No two of a kind look quite alike: a little bigger or smaller, a slightly different skin.
+function vary(en, rand) {
+  if (en.champion) return en;
+  const s = 0.84 + rand() * 0.32;
+  en.size = s;
+  en.root.scale.multiplyScalar(s); en.radius *= s;
+  en.maxHp = en.hp = Math.max(1, Math.round(en.def.hp * (0.6 + 0.4 * s * s)));
+  if (s > 1.1) en.name = pickName(['Hulking', 'Big Fat', 'Swollen', 'Chonky'], rand) + ' ' + en.name;
+  else if (s < 0.9) en.name = pickName(['Runty', 'Little', 'Scrawny', 'Half-Size'], rand) + ' ' + en.name;
+  const dh = (rand() - 0.5) * 0.1, ds = (rand() - 0.5) * 0.25, dl = (rand() - 0.5) * 0.16;
+  const done = new Set();
+  en.root.traverse((o) => {
+    if (!o.isMesh || o === en.hitbox) return;
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+      if (done.has(m) || !m.color) continue; done.add(m);
+      m.color.offsetHSL(dh, ds, dl * (m.map ? 0.6 : 1));
+    }
+  });
+  return en;
+}
+const pickName = (a, rand) => a[Math.floor(rand() * a.length)];
+
 // Builds the enemies for a zone (once the models are loaded). Returns Enemy[].
 export async function spawnZoneEnemies(zone, nav, seed = 1) {
   const def = zone.def;
@@ -411,13 +466,19 @@ export async function spawnZoneEnemies(zone, nav, seed = 1) {
   if (def.champion) list.push({ id: def.champion.type, champion: true, name: def.champion.name });
   if (!list.length) return [];
   const tpls = Object.fromEntries(await Promise.all(zoneEnemyTypes(def).map(async (id) => [id, await loadEnemyType(id)])));
+  const rand = rng(seed * 31 + 7);
+  if (zone.packs?.length) {
+    return placePacks(zone, nav, list, rand).map(({ e, x, z, pack }) => {
+      const en = vary(new Enemy(tpls[e.id], x, z, e), rand); en.pack = pack; return en;
+    });
+  }
   const spots = pickSpots(zone, nav, list.length, seed);
   // the champion goes to the spot furthest from the start
   const st = zone.spawns.start || Object.values(zone.spawns)[0];
   spots.sort((a, b) => Math.hypot(a.x - st.x, a.z - st.z) - Math.hypot(b.x - st.x, b.z - st.z));
   return list.sort((a, b) => (a.champion ? 1 : 0) - (b.champion ? 1 : 0)).slice(0, spots.length).map((e, i) => {
     const sp = e.champion ? spots[spots.length - 1] : spots[i];
-    return new Enemy(tpls[e.id], sp.x, sp.z, e);
+    return vary(new Enemy(tpls[e.id], sp.x, sp.z, e), rand);
   });
 }
 
