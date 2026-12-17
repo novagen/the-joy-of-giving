@@ -84,10 +84,10 @@ function paintModel(root, def) {
 
 // ---------- the template for a type: loaded, recoloured, scaled, props attached ----------
 const templates = new Map();
-export function loadEnemyType(id) {
-  if (templates.has(id)) return templates.get(id);
-  const def = ENEMY_TYPES[id];
-  const fam = FAMILIES[def.family];
+export function loadEnemyType(id) { return loadTemplate(id, ENEMY_TYPES[id], FAMILIES[ENEMY_TYPES[id].family]); }
+// any rigged character (monsters, townsfolk): key caches it, def as in enemyTypes.js, fam = its clip names
+export function loadTemplate(key, def, fam) {
+  if (templates.has(key)) return templates.get(key);
   const p = Promise.all([loadGltf(MODEL_URLS[def.model]), fam.human ? loadHumanClips() : null]).then(([gltf, hclips]) => {
     const model = cloneSkinned(gltf.scene);
     paintModel(model, def);
@@ -95,14 +95,14 @@ export function loadEnemyType(id) {
     model.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model, true);
     const s = def.h / Math.max(0.01, box.max.y - box.min.y);
-    const holder = new THREE.Group(); holder.name = 'enemy:' + id;
+    const holder = new THREE.Group(); holder.name = 'enemy:' + key;
     model.scale.multiplyScalar(s); model.position.y = -box.min.y * s;
     holder.add(model); holder.updateMatrixWorld(true);
     def.props?.(holder, propKit(holder, def));
     const clips = fam.human ? retarget(hclips, model) : gltf.animations;
     return { holder, clips, def, fam };
   });
-  templates.set(id, p);
+  templates.set(key, p);
   return p;
 }
 

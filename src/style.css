@@ -181,3 +181,45 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #inventory .trophies span { width: 100%; color: #ff8a2a; font-size: 12px; font-weight: 700; }
 #inventory .trophies img, #inventory .trophies i { width: 38px; height: 38px; border-radius: 5px; border: 1px solid #ff8a2a; background: rgba(60,20,0,.6); }
 #inventory .trophies i { display: flex; align-items: center; justify-content: center; border: 1px dashed #4a1515; color: #644; font: 900 16px Impact, sans-serif; font-style: normal; background: rgba(0,0,0,.4); }
+
+/* ---------- money and Fat Lasse's shop ---------- */
+#wallet { position: absolute; left: 194px; bottom: 30px; padding: 4px 10px 4px 6px; border-radius: 16px; background: rgba(20,8,0,.75); border: 1px solid #6a4a20;
+  font: 700 14px "Trebuchet MS", sans-serif; color: #ffe08a; text-shadow: 1px 1px 0 #000; pointer-events: auto; white-space: nowrap; }
+#wallet span { font-size: 16px; margin-right: 3px; } #wallet b { font: 900 16px Impact, "Arial Black", sans-serif; }
+@media (max-width: 700px) { #wallet { left: 176px; bottom: 34px; } }
+#nums .num.kr { font-size: 16px; color: #ffd040; }
+#nums .num.taunt.npc { color: #e8f4ff; background: rgba(0,8,24,.78); border: 1px solid #3a5a8a; max-width: 340px; white-space: normal; text-align: center; font-size: 13px; }
+#nums .num.taunt.npc.hurt { color: #ffd0c0; border-color: #a33; }
+#inventory .found b.kr { color: #ffd040; }
+#shop { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.97); width: min(920px, 96vw); pointer-events: none; opacity: 0;
+  transition: opacity .15s, transform .15s; background: linear-gradient(#1c1005, #0c0601); border: 2px solid #8a6010; border-radius: 10px;
+  box-shadow: 0 10px 40px #000, inset 0 0 40px rgba(120,80,0,.2); color: #e8d8c0; font: 13px "Trebuchet MS", sans-serif; }
+#shop.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
+#shop .head { font: 900 26px Impact, "Arial Black", sans-serif; letter-spacing: 1px; color: #ffd040; text-shadow: 0 0 8px #a60; padding: 10px 16px 8px; border-bottom: 1px solid #5a3a0a; position: relative; }
+#shop .head small { font: 400 12px "Trebuchet MS"; color: #ba9; letter-spacing: 0; margin-left: 10px; text-shadow: none; }
+#shop .close { position: absolute; right: 10px; top: 10px; background: none; border: 0; color: #fc9; font-size: 18px; cursor: pointer; }
+#shop .wallet-line { padding: 8px 16px 0; color: #cbb; }
+#shop .says { padding: 4px 16px 0; color: #9fe0ff; font: italic 13px Georgia, serif; min-height: 18px; } #shop .wallet-line b { color: #ffd040; font-size: 15px; }
+#shop .cols { display: grid; grid-template-columns: 1fr 230px 1fr; gap: 14px; padding: 10px 16px 16px; }
+#shop h4 { margin: 0 0 6px; font: 900 15px Impact, "Arial Black", sans-serif; letter-spacing: 1px; color: #ffb060; }
+#shop .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; align-content: start; min-height: 140px; }
+#shop .cell { position: relative; aspect-ratio: 1; cursor: pointer; border: 2px solid color-mix(in srgb, var(--rc) 40%, #3a240c); border-radius: 5px;
+  background: radial-gradient(circle at 50% 40%, rgba(60,35,10,.9), rgba(14,6,0,.9)); }
+#shop .cell:hover, #shop .cell.sel { border-color: var(--rc); }
+#shop .cell.sel { outline: 1px dashed #ffd9a0; outline-offset: -4px; }
+#shop .cell.dear s { color: #f66; }
+#shop .cell img { width: 100%; height: 100%; display: block; pointer-events: none; }
+#shop .cell u { position: absolute; right: 4px; top: 1px; text-decoration: none; font: 900 13px Impact, "Arial Black", sans-serif; color: #fff0e0; text-shadow: 1px 1px 0 #000; }
+#shop .cell s { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; text-decoration: none; font: 700 11px "Trebuchet MS", sans-serif; color: #ffd040; text-shadow: 1px 1px 0 #000, 0 0 3px #000; }
+#shop .detail { border-left: 1px solid #4a300a; border-right: 1px solid #4a300a; padding: 0 12px; }
+#shop .detail h3 { margin: 0; font: 900 19px Impact, "Arial Black", sans-serif; letter-spacing: .5px; }
+#shop .detail .kind { color: #a99; margin-bottom: 6px; }
+#shop .detail .price { margin-bottom: 6px; } #shop .detail .price b { color: #ffd040; font-size: 15px; }
+#shop .detail q { display: block; margin: 8px 0; font-style: italic; color: #d9b; }
+#shop .hint { color: #977; font-style: italic; }
+#shop .down { color: #f66; font-weight: 700; }
+#shop .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+#shop button[data-act] { cursor: pointer; background: #3a2205; color: #ffd9a0; border: 1px solid #a06018; border-radius: 5px; padding: 5px 12px; font: 700 13px "Trebuchet MS"; }
+#shop button[data-act]:hover { background: #5a3a0a; } #shop button.no { opacity: .5; }
+#shop .junkall { margin-top: 8px; }
+@media (max-width: 760px) { #shop .cols { grid-template-columns: 1fr; } #shop .detail { border: 0; padding: 0; } }

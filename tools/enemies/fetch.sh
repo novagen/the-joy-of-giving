@@ -39,7 +39,7 @@ for p in Big/Demon Big/Yeti Big/Orc Big/Orc_Skull Big/Ninja Big/MushroomKing Big
   curl -sfL -o "$V/${p%%/*}_${p##*/}.gltf" "$UM/${p%%/*}/glTF/${p##*/}.gltf"
 done
 ZK="https://raw.githubusercontent.com/Mtjan18/3DGameZombieShooter/HEAD/3DAssets/Zombie%20Apocalypse%20Kit%20-%20March%202024/Characters/glTF"
-for f in Zombie_Basic Zombie_Chubby Zombie_Ribcage Zombie_Arm; do curl -sfL -o "$V/$f.gltf" "$ZK/$f.gltf"; done
+for f in Zombie_Basic Zombie_Chubby Zombie_Ribcage Zombie_Arm Characters_Lis Characters_Matt Characters_Sam Characters_Shaun; do curl -sfL -o "$V/$f.gltf" "$ZK/$f.gltf"; done
 AN="https://raw.githubusercontent.com/laoniutoushx/TD-demo-2024-04-03/HEAD/Asserts/Models/ulitimate%20animals/glTF"
 for f in Stag Wolf; do curl -sfL -o "$V/$f.gltf" "$AN/$f.gltf"; done
 ls -la "$V"; rm -rf "$T"

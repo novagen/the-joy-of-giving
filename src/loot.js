@@ -33,7 +33,8 @@ export function makeGlogg() {
 
 // ---------- loot: junk and healing items that go into the bag ----------
 // kind 'heal': heal is a share of max health (so it still matters after levelling up).
-// kind 'junk': does nothing yet, it just sits in the bag being disgusting. Selling comes later.
+// kind 'junk': does nothing, it just sits in the bag being disgusting until Fat Lasse buys it.
+// price: what the shop charges (heal items). value: what Lasse pays you for junk (default 3 kr).
 // icon: an emoji for the bag, model: what lies on the floor. zones: where it drops (none = anywhere).
 export const ITEM_RARITY = {
   junk: { label: 'Junk', color: '#9a9488', hex: 0x9a9488 },
@@ -43,50 +44,72 @@ export const ITEM_RARITY = {
 };
 export const ITEMS = {
   // ----- healing -----
-  glogg: { name: 'Mug of Glögg', kind: 'heal', heal: 0.35, rarity: 'common', icon: '🍷', model: 'mug', desc: 'Hot, red, spiced. Tastes exactly the same coming back up.' },
-  meatballs: { name: "Mom's Leftover Meatballs", kind: 'heal', heal: 0.2, rarity: 'common', icon: '🧆', model: 'bowl', desc: 'Been on the counter since the 19th. Builds character.' },
-  herring: { name: 'Pickled Herring (Questionable)', kind: 'heal', heal: 0.25, rarity: 'common', icon: '🐟', model: 'jar', desc: 'The jar is bulging. That means it is working.' },
-  brandybutter: { name: 'Brandy Butter, Eaten Raw', kind: 'heal', heal: 0.3, rarity: 'common', icon: '🧈', model: 'tub', desc: 'With a spoon. In the dark. Like a professional.' },
-  snaps: { name: 'Hip Flask of Snaps', kind: 'heal', heal: 0.55, rarity: 'magic', icon: '🥃', model: 'flask', desc: 'Grandpa\'s. Engraved "TO NOBODY, FROM NOBODY". 80% proof, 20% regret.' },
-  ham: { name: 'An Entire Christmas Ham', kind: 'heal', heal: 1, rarity: 'rare', icon: '🍖', model: 'ham', desc: 'You eat it in one go, bone and all. The family will never know.' },
+  glogg: { price: 15, name: 'Mug of Glögg', kind: 'heal', heal: 0.35, rarity: 'common', icon: '🍷', model: 'mug', desc: 'Hot, red, spiced. Tastes exactly the same coming back up.' },
+  meatballs: { price: 10, name: "Mom's Leftover Meatballs", kind: 'heal', heal: 0.2, rarity: 'common', icon: '🧆', model: 'bowl', desc: 'Been on the counter since the 19th. Builds character.' },
+  herring: { price: 14, name: 'Pickled Herring (Questionable)', kind: 'heal', heal: 0.25, rarity: 'common', icon: '🐟', model: 'jar', desc: 'The jar is bulging. That means it is working.' },
+  brandybutter: { price: 18, name: 'Brandy Butter, Eaten Raw', kind: 'heal', heal: 0.3, rarity: 'common', icon: '🧈', model: 'tub', desc: 'With a spoon. In the dark. Like a professional.' },
+  snaps: { price: 45, name: 'Hip Flask of Snaps', kind: 'heal', heal: 0.55, rarity: 'magic', icon: '🥃', model: 'flask', desc: 'Grandpa\'s. Engraved "TO NOBODY, FROM NOBODY". 80% proof, 20% regret.' },
+  ham: { price: 120, name: 'An Entire Christmas Ham', kind: 'heal', heal: 1, rarity: 'rare', icon: '🍖', model: 'ham', desc: 'You eat it in one go, bone and all. The family will never know.' },
   // ----- junk, anywhere -----
-  coal: { name: 'Lump of Coal', kind: 'junk', icon: '🪨', desc: 'Your annual performance review.' },
-  tissue: { name: 'Festive Tissue, Used', kind: 'junk', icon: '🧻', desc: 'Has holly on it. Also something else on it.' },
-  mitten: { name: 'One Mitten, Damp', kind: 'junk', icon: '🧤', desc: 'Damp with what? Do not smell it. You smelled it.' },
-  bauble: { name: 'Smashed Bauble', kind: 'junk', icon: '🔴', desc: 'Grandma\'s. From 1962. You are going to hell.' },
-  minced: { name: 'Half a Mince Pie', kind: 'junk', icon: '🥧', desc: 'Somebody bit it, looked at it, and put it back.' },
-  fruitcake: { name: 'Regifted Fruitcake', kind: 'junk', icon: '🍰', desc: 'Has been regifted since 1974. Load-bearing.' },
-  sweater: { name: 'Crusty Christmas Jumper', kind: 'junk', icon: '🧶', desc: 'The reindeer is crusty. The whole reindeer.' },
-  lights: { name: 'Tangled Fairy Lights', kind: 'junk', icon: '💡', desc: 'Six metres of pure rage. One bulb is out.' },
-  elfear: { name: 'Elf Ear', kind: 'junk', icon: '👂', desc: 'Pointy. Warm. Still listening.' },
-  toenail: { name: "Santa's Toenail Clipping", kind: 'junk', icon: '🦶', desc: 'Yellow, thick, and curled like a sleigh runner.' },
-  condom: { name: 'Novelty Condom, Candy Cane', kind: 'junk', icon: '🍬', desc: 'Peppermint flavoured. Ribbed for her pleasure. Expired 2009.' },
+  coal: { value: 1, name: 'Lump of Coal', kind: 'junk', icon: '🪨', desc: 'Your annual performance review.' },
+  tissue: { value: 1, name: 'Festive Tissue, Used', kind: 'junk', icon: '🧻', desc: 'Has holly on it. Also something else on it.' },
+  mitten: { value: 2, name: 'One Mitten, Damp', kind: 'junk', icon: '🧤', desc: 'Damp with what? Do not smell it. You smelled it.' },
+  bauble: { value: 6, name: 'Smashed Bauble', kind: 'junk', icon: '🔴', desc: 'Grandma\'s. From 1962. You are going to hell.' },
+  minced: { value: 1, name: 'Half a Mince Pie', kind: 'junk', icon: '🥧', desc: 'Somebody bit it, looked at it, and put it back.' },
+  fruitcake: { value: 4, name: 'Regifted Fruitcake', kind: 'junk', icon: '🍰', desc: 'Has been regifted since 1974. Load-bearing.' },
+  sweater: { value: 5, name: 'Crusty Christmas Jumper', kind: 'junk', icon: '🧶', desc: 'The reindeer is crusty. The whole reindeer.' },
+  lights: { value: 4, name: 'Tangled Fairy Lights', kind: 'junk', icon: '💡', desc: 'Six metres of pure rage. One bulb is out.' },
+  elfear: { value: 8, name: 'Elf Ear', kind: 'junk', icon: '👂', desc: 'Pointy. Warm. Still listening.' },
+  toenail: { value: 6, name: "Santa's Toenail Clipping", kind: 'junk', icon: '🦶', desc: 'Yellow, thick, and curled like a sleigh runner.' },
+  condom: { value: 7, name: 'Novelty Condom, Candy Cane', kind: 'junk', icon: '🍬', desc: 'Peppermint flavoured. Ribbed for her pleasure. Expired 2009.' },
   // ----- junk, from one zone -----
-  receipt: { name: 'Four-Metre Receipt', kind: 'junk', icon: '🧾', zones: ['mall'], desc: '1x Waffle Iron. 1x Second Waffle Iron. 1x Divorce.' },
-  giftcard: { name: 'Gift Card (£0.00)', kind: 'junk', icon: '💳', zones: ['mall'], desc: 'It\'s the thought that counts. The thought was "fuck you".' },
-  beard: { name: 'Mall Santa Beard, Lice Included', kind: 'junk', icon: '🧔', zones: ['mall'], desc: 'The lice are also wearing tiny Santa hats.' },
-  giblets: { name: 'Bag of Giblets', kind: 'junk', icon: '🫀', zones: ['kitchen'], desc: 'Found inside the turkey. Found inside YOU later, probably.' },
-  baster: { name: 'Turkey Baster (Used, Don\'t Ask)', kind: 'junk', icon: '💉', zones: ['kitchen'], desc: 'Aunt Linda says it was for the turkey. Aunt Linda has no turkey.' },
-  gravyskin: { name: 'Gravy Skin', kind: 'junk', icon: '🟫', zones: ['kitchen'], desc: 'Peels off in one piece. Like a little brown blanket.' },
-  gingerhead: { name: 'Severed Gingerbread Head', kind: 'junk', icon: '🍪', zones: ['bakery'], desc: 'The icing eyes still follow you round the room.' },
-  gumdrop: { name: 'Gumdrop, Fluff-Coated', kind: 'junk', icon: '🍬', zones: ['bakery'], desc: 'Fell under the oven in 1998. Still chewy.' },
-  ballgag: { name: 'Candy Cane Ball Gag', kind: 'junk', icon: '🔴', zones: ['dungeon'], desc: 'Mrs Claus\' spare. Minty, with notes of drool.' },
-  cuffs: { name: 'Furry Handcuffs (Sticky)', kind: 'junk', icon: '⛓️', zones: ['dungeon'], desc: 'Red fur, white trim. The key is somewhere in an elf.' },
-  safeword: { name: 'Safe Word Card: "MISTLETOE"', kind: 'junk', icon: '🃏', zones: ['dungeon'], desc: 'Laminated. Has never once been used.' },
-  tassel: { name: 'Tinsel Nipple Tassel', kind: 'junk', icon: '✨', zones: ['dungeon'], desc: 'Just the one. The other one is on Rudolph.' },
-  teeth: { name: 'Jar of Floor Teeth', kind: 'junk', icon: '🦷', zones: ['basement'], desc: 'Collected from beneath the fucking floor. Some are still biting.' },
-  sock: { name: 'Haunted Stocking', kind: 'junk', icon: '🧦', zones: ['basement'], desc: 'Something inside it whispers your search history.' },
-  dentures: { name: 'Dentures (Still Chewing)', kind: 'junk', icon: '😬', zones: ['retirement'], desc: 'They will not stop. They will never stop.' },
-  bingocard: { name: 'Losing Bingo Card', kind: 'junk', icon: '🎱', zones: ['retirement'], desc: 'One number off. A woman was stabbed over this.' },
-  pad: { name: 'Incontinence Pad (Unused, Thank God)', kind: 'junk', icon: '🩹', zones: ['retirement'], desc: 'Unused. You checked. Why did you check?' },
-  peas: { name: 'Bag of Frozen Peas', kind: 'junk', icon: '🫛', zones: ['hoarfrost', 'freezer'], desc: 'For the swelling. All of the swelling.' },
-  yellowsnow: { name: 'Yellow Snow Cone', kind: 'junk', icon: '🍧', zones: ['hoarfrost', 'freezer'], desc: 'Lemon flavour. It is not lemon flavour.' },
-  wafer: { name: 'Bitten Communion Wafer', kind: 'junk', icon: '⚪', zones: ['church', 'crypt'], desc: 'Body of Christ, with a bite mark. Sorry, Jesus.' },
-  crosskey: { name: 'Upside-Down Crucifix Keyring', kind: 'junk', icon: '✝️', zones: ['church', 'crypt'], desc: 'Hail Santa. Opens nothing.' },
-  krampushorn: { name: "Krampus' Left Horn", kind: 'junk', rarity: 'rare', icon: '🐐', zones: ['nowhere'], desc: 'Proof. Nobody will believe you anyway.' },
-  hymnal: { name: 'Hymn Book, Pages Stuck Together', kind: 'junk', icon: '📕', zones: ['church', 'crypt'], desc: 'Stuck on "O Come All Ye Faithful". Of course it is.' },
+  receipt: { value: 2, name: 'Four-Metre Receipt', kind: 'junk', icon: '🧾', zones: ['mall'], desc: '1x Waffle Iron. 1x Second Waffle Iron. 1x Divorce.' },
+  giftcard: { value: 1, name: 'Gift Card (£0.00)', kind: 'junk', icon: '💳', zones: ['mall'], desc: 'It\'s the thought that counts. The thought was "fuck you".' },
+  beard: { value: 9, name: 'Mall Santa Beard, Lice Included', kind: 'junk', icon: '🧔', zones: ['mall'], desc: 'The lice are also wearing tiny Santa hats.' },
+  giblets: { value: 4, name: 'Bag of Giblets', kind: 'junk', icon: '🫀', zones: ['kitchen'], desc: 'Found inside the turkey. Found inside YOU later, probably.' },
+  baster: { value: 6, name: 'Turkey Baster (Used, Don\'t Ask)', kind: 'junk', icon: '💉', zones: ['kitchen'], desc: 'Aunt Linda says it was for the turkey. Aunt Linda has no turkey.' },
+  gravyskin: { value: 2, name: 'Gravy Skin', kind: 'junk', icon: '🟫', zones: ['kitchen'], desc: 'Peels off in one piece. Like a little brown blanket.' },
+  gingerhead: { value: 5, name: 'Severed Gingerbread Head', kind: 'junk', icon: '🍪', zones: ['bakery'], desc: 'The icing eyes still follow you round the room.' },
+  gumdrop: { value: 2, name: 'Gumdrop, Fluff-Coated', kind: 'junk', icon: '🍬', zones: ['bakery'], desc: 'Fell under the oven in 1998. Still chewy.' },
+  ballgag: { value: 12, name: 'Candy Cane Ball Gag', kind: 'junk', icon: '🔴', zones: ['dungeon'], desc: 'Mrs Claus\' spare. Minty, with notes of drool.' },
+  cuffs: { value: 14, name: 'Furry Handcuffs (Sticky)', kind: 'junk', icon: '⛓️', zones: ['dungeon'], desc: 'Red fur, white trim. The key is somewhere in an elf.' },
+  safeword: { value: 5, name: 'Safe Word Card: "MISTLETOE"', kind: 'junk', icon: '🃏', zones: ['dungeon'], desc: 'Laminated. Has never once been used.' },
+  tassel: { value: 10, name: 'Tinsel Nipple Tassel', kind: 'junk', icon: '✨', zones: ['dungeon'], desc: 'Just the one. The other one is on Rudolph.' },
+  teeth: { value: 9, name: 'Jar of Floor Teeth', kind: 'junk', icon: '🦷', zones: ['basement'], desc: 'Collected from beneath the fucking floor. Some are still biting.' },
+  sock: { value: 8, name: 'Haunted Stocking', kind: 'junk', icon: '🧦', zones: ['basement'], desc: 'Something inside it whispers your search history.' },
+  dentures: { value: 10, name: 'Dentures (Still Chewing)', kind: 'junk', icon: '😬', zones: ['retirement'], desc: 'They will not stop. They will never stop.' },
+  bingocard: { value: 3, name: 'Losing Bingo Card', kind: 'junk', icon: '🎱', zones: ['retirement'], desc: 'One number off. A woman was stabbed over this.' },
+  pad: { value: 4, name: 'Incontinence Pad (Unused, Thank God)', kind: 'junk', icon: '🩹', zones: ['retirement'], desc: 'Unused. You checked. Why did you check?' },
+  peas: { value: 3, name: 'Bag of Frozen Peas', kind: 'junk', icon: '🫛', zones: ['hoarfrost', 'freezer'], desc: 'For the swelling. All of the swelling.' },
+  yellowsnow: { value: 1, name: 'Yellow Snow Cone', kind: 'junk', icon: '🍧', zones: ['hoarfrost', 'freezer'], desc: 'Lemon flavour. It is not lemon flavour.' },
+  wafer: { value: 6, name: 'Bitten Communion Wafer', kind: 'junk', icon: '⚪', zones: ['church', 'crypt'], desc: 'Body of Christ, with a bite mark. Sorry, Jesus.' },
+  crosskey: { value: 8, name: 'Upside-Down Crucifix Keyring', kind: 'junk', icon: '✝️', zones: ['church', 'crypt'], desc: 'Hail Santa. Opens nothing.' },
+  krampushorn: { value: 400, name: "Krampus' Left Horn", kind: 'junk', rarity: 'rare', icon: '🐐', zones: ['nowhere'], desc: 'Proof. Nobody will believe you anyway.' },
+  hymnal: { value: 5, name: 'Hymn Book, Pages Stuck Together', kind: 'junk', icon: '📕', zones: ['church', 'crypt'], desc: 'Stuck on "O Come All Ye Faithful". Of course it is.' },
 };
-for (const [id, it] of Object.entries(ITEMS)) { it.id = id; it.rarity ||= 'junk'; it.model ||= 'gift'; }
+for (const [id, it] of Object.entries(ITEMS)) { it.id = id; it.rarity ||= 'junk'; it.model ||= 'gift'; if (it.kind === 'junk') it.value ??= 3; }
+
+// ---------- money: kronor ----------
+// Monsters drop little piles of coins; Fat Lasse's shop in town buys and sells. What he pays you:
+export const sellPrice = (it) => (it.kind === 'heal' ? Math.max(1, Math.round(it.price * 0.3)) : it.value || 0);
+// weapons by rarity: what he charges, and what he pays (a quarter)
+export const WEAPON_PRICE = { common: 60, magic: 160, rare: 380, unique: 950 };
+export const weaponSellPrice = (w) => Math.round(WEAPON_PRICE[w.rarity] * 0.25);
+// a pile of coins on the floor; bigger pile, more coins
+export function makeCoins(amount) {
+  const g = new THREE.Group(); g.name = 'coins';
+  const gold = std(0xe0b030, { metalness: 0.85, roughness: 0.3, emissive: 0x302000 });
+  const n = Math.min(14, 3 + Math.floor(Math.sqrt(amount) * 1.2));
+  const geo = new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10);
+  const body = new THREE.Group(); g.add(body);
+  for (let i = 0; i < n; i++) {
+    const c = new THREE.Mesh(geo, gold), a = i * 2.4, r = 0.03 + (i % 5) * 0.03;
+    c.position.set(Math.cos(a) * r, 0.012 + Math.floor(i / 5) * 0.02, Math.sin(a) * r); c.rotation.set((i % 3) * 0.2, a, (i % 2) * 0.25); c.castShadow = true; body.add(c);
+  }
+  const ph = Math.random() * 6;
+  g.userData = { coins: amount, glow: { color: 0xffc040, power: 0.8, dist: 2, y: 0.4 }, update(dt, t) { body.rotation.y = Math.sin(t * 1.5 + ph) * 0.2; } };
+  return g;
+}
 
 // ---------- boss trophies ----------
 // One per zone boss, keyed by the boss's monster type (so it doesn't matter where the boss stands).

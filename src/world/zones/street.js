@@ -10,6 +10,12 @@ export const street = {
   loot: [{ id: 'cane', x: -4, z: 6 }], // a weapon lying around (src/weapons.js)
   summon: { x: 0, z: 3.8 }, // the altar where all eight boss trophies summon Krampus (built in main.js)
   name: 'Home Town',
+  // townsfolk (src/npcs.js) and the spots they like to wander between
+  npcs: [
+    { type: 'rolf', x: -6, z: -4 }, { type: 'karen', x: 4, z: 5 }, { type: 'busker', x: -3, z: 3.3, rotY: 0.5, stay: true },
+    { type: 'pastor', x: 3, z: -9 }, { type: 'nisse', x: -12.5, z: -11 }, { type: 'elf', x: -12.5, z: 3 },
+  ],
+  npcSpots: [[-6, 2], [6, 2], [0, 6.8], [-8, -3.5], [8, -3.5], [0, -8.5], [-13, 1], [-13, -2], [13, -6], [0, 13], [-20, -10.2], [-13, -11.5], [22, 5], [9, 6.5]],
   subtitle: 'Population: dwindling',
   card: { top: 'Home Town' },
   tagline: 'Snow is falling. Blood is boiling.',
@@ -32,6 +38,7 @@ export const street = {
     path(k, 11, 16, -7.2, -4.8); // square to the bakery door
     path(k, 20.8, 23.2, 4, 9); // road to Sunset Pines
     path(k, -4, -2.6, 17, 19); path(k, 2.6, 4, 17, 19); // lane to mom's and the neighbour
+    path(k, -27.2, -15.2, -11, -9.4); path(k, -27.2, -24.8, -13, -11); // round the back of the mall to Fat Lasse's
     k.fence();
     k.spawn('start', 0, 12);
 
@@ -126,8 +133,20 @@ export const street = {
     k.light(0x60c0ff, 4, 3, 3, 18, { distance: 9, flicker: 0.2 });
     for (const z of [12, 20, 25]) { lamppost(k, -3.2, z + 1.5); }
 
+    // ---------- Fat Lasse's Pawn & Glögg (north-west, behind the mall) ----------
+    building(k, { x: -26, z: -13, side: 'n', w: 9, depth: 8, h: 4.5, wallMat: new THREE.MeshStandardMaterial({ map: plainTex('#ffffff', 0.12, [3, 2]), color: 0x8a9aa8, flatShading: true }), roofColor: 0x2a2a3a, roofH: 2.6,
+      windows: [[-2.8, 1.9, 1.5, 1.1, 0xffc040, 1], [2.8, 1.9, 1.5, 1.1, 0xffc040, 1]],
+      signs: [{ text: ["FAT LASSE'S", 'PAWN & GLÖGG'], ly: 3.6, w: 4.6, h: 1.1, opts: { bg: '#1a0303', fg: '#ffd040', border: '#ffd040', glow: '#fa0' }, emissive: 1.1 },
+        { text: ['WE BUY JUNK', 'NO QUESTIONS'], lx: -2.8, ly: 0.75, w: 1.5, h: 0.6, opts: { bg: '#ffe9a0', fg: '#a00', border: '#a00' } },
+        { text: ['OPEN 25/8'], lx: 2.8, ly: 0.75, w: 1.5, h: 0.45, opts: { bg: '#100', fg: '#ff3060', border: '#ff3060', glow: '#f06' }, emissive: 1.2 }],
+      lights: [4.4] });
+    enter(k, { id: 'shop', x: -26, z: -13, side: 'n', w: 1.5, to: 'shop', toDoor: 'street', label: "Fat Lasse's Pawn & Glögg", sub: 'Buy, sell, no questions', glowColor: 0xffc040, sign: false, h: 2.3 });
+    k.light(0xffc040, 4, -26, 2.6, -11.5, { distance: 8, flicker: 0.1 });
+    k.sign(['SHOP', '←'], -15.6, 1.2, -9.2, { w: 1, h: 0.6, rotY: 0, opts: { bg: '#e8dcc0', fg: '#3a1a08', border: '#5a3a1a' }, emissive: 0.2 });
+    k.cyl(0.05, 0.05, 1.2, mat(0x4a2a14), -15.6, 0, -9.24, { collide: false });
+
     // ---------- houses nobody goes into ----------
-    const filler = [[-22, 16, 's', 0xa08a7a, 0x3a1a1a], [-26, -17, 'n', 0x8a9aa8, 0x2a2a3a], [24, -17, 'n', 0xa8987a, 0x4a3020], [-22, 24.5, 's', 0x9a8a9a, 0x2a2a2a]];
+    const filler = [[-22, 16, 's', 0xa08a7a, 0x3a1a1a], [24, -17, 'n', 0xa8987a, 0x4a3020], [-22, 24.5, 's', 0x9a8a9a, 0x2a2a2a]];
     for (const [x, z, side, c, r] of filler) {
       building(k, { x, z: side === 's' ? z - 4 : z + 4, side, w: 9, depth: 8, h: 4.5, wallMat: new THREE.MeshStandardMaterial({ map: plainTex('#ffffff', 0.12, [3, 2]), color: c, flatShading: true }), roofColor: r, roofH: 2.6,
         windows: [[-2.5, 2.2, 1.3, 1, 0xffb060, 0.7], [2.5, 2.2, 1.3, 1, 0x222222, 0.1]], lights: [4.4], door: true });
