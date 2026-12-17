@@ -6,7 +6,8 @@ import kandyUrl from './assets/models/kandy.glb?url';
 import animsUrl from './assets/models/hero-anims.glb?url';
 
 // Rigged heroes built from Quaternius' CC0 Universal Base Characters and animated with his CC0
-// Universal Animation Library (same skeleton). The models are baked by tools/heroes (see README there).
+// Universal Animation Library (same skeleton). Max is modelled in Blender with a Gemini-painted texture
+// (tools/heroes/blender), Kandy is baked by the code forge in tools/heroes (see the READMEs there).
 
 const HEROES = {
   max: { url: maxUrl, name: 'Max Blasphemy', speed: 4.6, attack: 'Punch_Cross', lines: () => MAX_LINES },
