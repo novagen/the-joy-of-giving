@@ -14,7 +14,7 @@ npm run dev        # http://localhost:5173
 
 - **Click** (or hold) to walk, **WASD / arrows** to move, **mouse wheel** to zoom
 - **Right-drag** or **Q / E** rotates the camera. Walls and buildings in the way cut away or fade
-- **C** swaps hero (The Singer / Kandy Pain), **M** lists the ways out of the current area
+- **Space** swings at the air (no enemies yet), **C** swaps hero (Max Blasphemy / Kandy Pain), **M** lists the ways out of the current area
 - Walk into a glowing doorway to go through it
 - Debug: `?hero=kandy&zone=street` skips the splash and starts in a zone
 
@@ -53,13 +53,22 @@ Every other area is a stub for one album track:
 
 Track 1 (intro) and 10 (credits) are not areas.
 
+## The heroes
+
+**Max Blasphemy** (lead growler: corpse paint, studded vest over a rooster tee, glögg belly, ripped jeans)
+and **Kandy Pain** (Santa corset dress, thigh-high boots, a cat-o'-nine-tails). Both are rigged and animated:
+idle, jog, talking, a dance if you leave them alone for 25 seconds, punch / whip attack on Space.
+
+They are built from free CC0 assets by [Quaternius](https://quaternius.com) (Universal Base Characters and
+Universal Animation Library), customized in code. See [tools/heroes/README.md](tools/heroes/README.md).
+
 ## Code map
 
 - `src/main.js` renderer, camera, input, zone switching, HUD
+- `src/heroes.js` loads the hero models and animations, animation state, Kandy's whip physics
 - `src/engine/kit.js` `ZoneKit` builder: boxes, colliders, doors, rooms with cut-away walls, lights, snow, shared props
 - `src/engine/nav.js` grid A* pathfinding and circle-vs-box collision
-- `src/engine/textures.js` every texture, drawn on canvases at runtime (no image files)
-- `src/heroes.js` the two placeholder heroes, built from boxes
+- `src/engine/textures.js` every world texture, drawn on canvases at runtime
 - `src/world/zones/*.js` the areas. Add one by writing a zone and registering it in `src/world/index.js`
 
-Everything is low-poly geometry built in code. CC0 model packs (Kenney, Quaternius) can be dropped in later.
+The world is low-poly geometry built in code. The heroes are CC0 Quaternius models customized by `tools/heroes`.
