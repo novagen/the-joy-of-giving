@@ -4,6 +4,8 @@ import { NavGrid, resolveCollision } from './engine/nav.js';
 import { makeHero, loadHeroes, normalizeHero } from './heroes.js';
 import { mat } from './engine/kit.js';
 import { WEAPONS, RARITY, buildWeapon, makePickup, weaponIcon, Trail, Sparks, PICKUP_LINES } from './weapons.js';
+import { spawnZoneEnemies, zoneEnemyTypes, loadEnemyType } from './enemies.js';
+import { makeGlogg } from './loot.js';
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');
@@ -36,14 +38,15 @@ window.addEventListener('resize', () => {
 const $ = (id) => document.getElementById(id);
 const hud = { zone: $('zone-name'), tip: $('tooltip'), bubble: $('bubble'), fade: $('fade'), card: $('card'),
   cardTrack: $('card-track'), cardTitle: $('card-title'), cardSub: $('card-sub'), doorlist: $('doorlist'), swap: $('swap-btn'),
-  hotbar: $('hotbar'), loot: $('loot'), inv: $('inventory'), invBtn: $('inv-btn') };
+  hotbar: $('hotbar'), loot: $('loot'), inv: $('inventory'), invBtn: $('inv-btn'),
+  orb: $('orb'), orbFill: $('orb-fill'), orbText: $('orb-text'), foe: $('foe'), nums: $('nums'), hurt: $('hurt') };
 
 // ---------- state ----------
 const built = new Map(); // zone id -> built zone (cached)
 let zone = null; // current built zone
 let nav = null;
 let hero = null; let heroKind = 'max';
-const player = { pos: new THREE.Vector3(), rot: 0, path: [], transitioning: false };
+const player = { pos: new THREE.Vector3(), rot: 0, path: [], transitioning: false, hp: 100, maxHp: 100, alive: true, lastHurt: -99, target: null, kills: 0 };
 const keys = new Set();
 const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.38, 20), new THREE.MeshBasicMaterial({ color: 0xff3020, transparent: true, opacity: 0.8 }));
 marker.rotation.x = -Math.PI / 2; marker.visible = false;
@@ -149,6 +152,12 @@ function dropWeapon(id) {
   say(pick(['Fine. Somebody else can have it.', 'Dropped it. On purpose.', 'Mom can trip over it.']), 2);
   renderInventory();
 }
+function enemyAt() {
+  const boxes = (zone?.enemies || []).filter((e) => e.alive).map((e) => e.hitbox);
+  if (!boxes.length) return null;
+  const hits = raycaster.intersectObjects(boxes, false);
+  return hits.length ? hits[0].object.userData.enemy : null;
+}
 function pickupAt() {
   const vis = (zone?.pickups || []).filter((p) => p.visible);
   if (!vis.length) return null;
@@ -242,10 +251,13 @@ function renderInventory() {
 }
 hud.invBtn.addEventListener('click', () => toggleInventory());
 
-// Space: swing the equipped weapon. Monsters don't exist yet; zone.hittables is where they will plug in.
+// Space: swing the equipped weapon at whatever is in zone.hittables (the zone's live monsters).
 function attack() {
-  if (hero.busy) return;
+  if (hero.busy || !player.alive) return;
   const w = WEAPONS[hero.weapon] || WEAPONS.fists;
+  // turn toward the nearest monster in range (or the clicked one), so swings land
+  const t = player.target?.alive ? player.target : nearestEnemy(w.reach + 1.2);
+  if (t) player.rot = Math.atan2(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
   const clip = w.clips[combo++ % w.clips.length];
   const dur = hero.play(clip, w.speed);
   swing = { t: 0, dur, w, hit: false };
@@ -277,8 +289,167 @@ function strike(w, dir) {
     const dist = d.length();
     if (dist - (h.radius || 0.4) > w.reach) continue;
     if (dist > 0.3 && d.normalize().dot(dir) < cosArc) continue;
-    h.onHit?.(dmg, dir, w);
+    h.onHit?.(dmg, dir, w, combat);
   }
+}
+
+// ---------- monsters, health and dying ----------
+const RESPAWN_AFTER = 90; // seconds: a cleared zone fills up again if you come back later
+function nearestEnemy(range) {
+  let best = null, bd = range;
+  for (const e of zone?.enemies || []) {
+    if (!e.alive) continue;
+    const d = Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) - e.radius;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+async function populate(z) {
+  if (z.populating) return;
+  const now = clock.elapsedTime;
+  const cleared = z.enemies?.length && z.enemies.every((e) => !e.alive);
+  if (z.enemies && !(cleared && now - (z.clearedAt ?? now) > RESPAWN_AFTER)) return;
+  for (const e of z.enemies || []) e.root.removeFromParent();
+  z.enemies = []; z.hittables = []; z.clearedAt = null;
+  if (!zoneEnemyTypes(z.def).length) return;
+  z.populating = true;
+  try {
+    const list = await spawnZoneEnemies(z, new NavGrid(z.bounds, z.colliders), (z.seed = (z.seed || 7) + 13));
+    z.enemies = list; z.hittables = list;
+    for (const e of list) z.group.add(e.root);
+  } finally { z.populating = false; }
+}
+// warm the model cache for every zone while the player is busy walking about
+async function prefetchEnemies() {
+  for (const d of Object.values(ZONES)) for (const id of zoneEnemyTypes(d)) { await loadEnemyType(id).catch(() => {}); await wait(150); }
+}
+
+// floating numbers / words over heads
+const nums = [];
+function floatText(text, pos, { cls = '', y = 2.2, life = 0.9 } = {}) {
+  const el = document.createElement('div'); el.className = 'num ' + cls; el.textContent = text; hud.nums.appendChild(el);
+  nums.push({ el, p: new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.4, y, pos.z), t: 0, life });
+}
+function updateNums(dt) {
+  for (let i = nums.length - 1; i >= 0; i--) {
+    const n = nums[i]; n.t += dt; n.p.y += dt * 1.1;
+    if (n.t > n.life) { n.el.remove(); nums.splice(i, 1); continue; }
+    tmp.copy(n.p).project(camera);
+    n.el.style.transform = `translate(${((tmp.x + 1) / 2) * window.innerWidth}px, ${((1 - tmp.y) / 2) * window.innerHeight}px) translate(-50%, -50%)`;
+    n.el.style.opacity = Math.min(1, (n.life - n.t) * 4);
+  }
+}
+// Diablo-style name and health bar at the top for the monster under the cursor or last hit
+let foeShown = null, foeUntil = 0;
+function showFoe(e, secs = 2.5) { foeShown = e; foeUntil = clock.elapsedTime + secs; }
+function updateFoe() {
+  const e = foeShown;
+  if (!e || clock.elapsedTime > foeUntil || e.gone) { hud.foe.style.display = 'none'; return; }
+  hud.foe.style.display = 'block';
+  hud.foe.classList.toggle('champ', e.champion);
+  hud.foe.querySelector('b').textContent = e.name;
+  hud.foe.querySelector('i').style.width = (100 * Math.max(0, e.hp) / e.maxHp) + '%';
+  hud.foe.querySelector('small').textContent = e.alive ? (e.champion ? 'Champion · ' : '') + `${Math.ceil(e.hp)} / ${e.maxHp}` : 'Dead. Merry Christmas.';
+}
+function renderOrb() {
+  const f = Math.max(0, player.hp / player.maxHp);
+  hud.orbFill.style.height = (f * 100) + '%';
+  hud.orbText.textContent = `${Math.ceil(Math.max(0, player.hp))} / ${player.maxHp}`;
+  hud.orb.classList.toggle('low', f < 0.3);
+}
+let lastTaunt = -99, lastOuch = -99;
+const OUCH = {
+  max: ['My fucking glögg belly!', 'Not the corpse paint!', 'OW. Merry Christmas to YOU too.', "That's going on the list."],
+  kandy: ['Harder. No, wait.', 'You did NOT just touch me.', 'Ow. Rude.', "That's it, no safe word for you."],
+};
+const KILL_LINES = {
+  max: ['Merry Christmas, motherfucker.', 'Everyone gets a punch in the face!', 'Here\'s a present, with all my love.', 'I\'m forgiving the whole damn place!', 'Checked it twice.'],
+  kandy: ['Good boy.', 'Naughty list. Permanently.', 'Every naughty elf gets the whip tonight.', 'Next.', 'Who wants a present?'],
+};
+const combat = {
+  player, get nav() { return nav; }, get colliders() { return zone.colliders; }, get enemies() { return zone.enemies || []; },
+  hitPlayer(dmg, from) {
+    if (!player.alive || player.transitioning) return;
+    player.hp -= dmg; player.lastHurt = clock.elapsedTime;
+    floatText('-' + dmg, player.pos, { cls: 'hurt', y: 2.3 });
+    sparks.burst(tmp.copy(player.pos).setY(1.3), 'blood', 10, new THREE.Vector3(Math.sin(from.rot), 0.3, Math.cos(from.rot)));
+    hud.hurt.style.opacity = Math.min(0.9, 0.35 + dmg / 25);
+    shake = Math.max(shake, 0.06 + dmg * 0.01);
+    if (player.hp <= 0) { playerDies(from); return; }
+    if (dmg >= player.maxHp * 0.08 && !hero.busy) hero.play('Hit_Chest', 1.6);
+    if (clock.elapsedTime - lastOuch > 6 && Math.random() < 0.35) { lastOuch = clock.elapsedTime; say(pick(OUCH[heroKind]), 1.8); }
+    renderOrb();
+  },
+  onDamage(e, dmg, dir, w) {
+    floatText(String(dmg), e.pos, { cls: dmg >= e.maxHp * 0.3 || w?.heavy ? 'big' : '', y: e.def.h * 0.85 + (e.fam.fly ? 0.5 : 0) });
+    sparks.burst(tmp.copy(e.pos).setY(e.def.h * 0.55 + e.pos.y), e.def.fx || 'blood', 8, dir);
+    showFoe(e);
+  },
+  onDeath(e) {
+    player.kills++;
+    sparks.burst(tmp.copy(e.pos).setY(e.def.h * 0.5 + e.pos.y), e.def.fx || 'blood', e.champion ? 60 : 26);
+    if (player.target === e) player.target = null;
+    showFoe(e, 1.5);
+    // glögg: the only healing in this town
+    if (e.champion || Math.random() < 0.35) dropGlogg(e.pos.x, e.pos.z);
+    if (e.champion) {
+      dropGlogg(e.pos.x + 0.7, e.pos.z + 0.3); shake = Math.max(shake, 0.25);
+      banner('Champion slain', e.name, pick(KILL_LINES[heroKind]));
+    } else if (Math.random() < 0.25) say(pick(KILL_LINES[heroKind]), 2.2);
+    if (zone.enemies.every((o) => !o.alive)) zone.clearedAt = clock.elapsedTime;
+  },
+  onAggro(e) {
+    if (clock.elapsedTime - lastTaunt < 3 || !e.def.lines || Math.random() > (e.champion ? 1 : 0.4)) return;
+    lastTaunt = clock.elapsedTime;
+    floatText(pick(e.def.lines), e.pos, { cls: 'taunt' + (e.champion ? ' champ' : ''), y: e.def.h + 0.4, life: 2.6 });
+  },
+};
+function banner(top, title, sub) {
+  hud.loot.innerHTML = `<small>${top}</small><b style="color:#ff7a1a">${title}</b><q>${sub}</q>`;
+  hud.loot.classList.remove('show'); void hud.loot.offsetWidth; hud.loot.classList.add('show');
+  clearTimeout(collect.t); collect.t = setTimeout(() => hud.loot.classList.remove('show'), 3800);
+}
+function dropGlogg(x, z) {
+  const c = nav.nearestFree(...nav.toCell(x, z)); const at = c ? nav.center(c[0], c[1]) : { x, z };
+  const g = makeGlogg(); g.position.set(at.x, 0, at.z); zone.group.add(g);
+  (zone.potions ||= []).push(g);
+}
+function updatePotions(dt, t) {
+  for (const g of zone.potions || []) {
+    g.userData.update(dt, t);
+    if (!player.alive || g.userData.taken) continue;
+    if (Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z) < 0.8) {
+      if (player.hp >= player.maxHp) continue; // save it for later
+      g.userData.taken = true; g.removeFromParent();
+      const heal = Math.round(player.maxHp * 0.35);
+      player.hp = Math.min(player.maxHp, player.hp + heal); renderOrb();
+      floatText('+' + heal, player.pos, { cls: 'heal', y: 2.4 });
+      sparks.burst(tmp.copy(player.pos).setY(1.2), 'glogg', 16);
+      say(pick(['Glögg!', 'Ahh. Hot wine, cold heart.', 'That one had a raisin in it.', 'Medicinal.']), 1.6);
+    }
+  }
+  if (zone.potions) zone.potions = zone.potions.filter((g) => !g.userData.taken);
+}
+async function playerDies(from) {
+  player.alive = false; player.hp = 0; player.path = []; player.target = null; marker.visible = false; renderOrb();
+  swing = null; trail.on = false;
+  hero.play('Death01', 0.9, { hold: true });
+  say(pick(heroKind === 'max' ? ['Mom... the carpet...', 'Tell the band... I was brutal.'] : ['This is NOT the ending I paid for.', 'Ugh. Fine.']), 2.5);
+  await wait(2600);
+  hud.fade.style.opacity = 1;
+  await wait(500);
+  hud.cardTrack.textContent = 'You died';
+  hud.cardTitle.textContent = `Killed by ${from.name}`;
+  hud.cardSub.textContent = 'Mom found you face down on the carpet. Again.';
+  hud.card.classList.add('show');
+  await wait(2200);
+  hud.card.classList.remove('show');
+  hero.stopShot();
+  player.hp = player.maxHp; player.alive = true; renderOrb();
+  enterZone('home', 'start', { instant: true });
+  await wait(300);
+  hud.fade.style.opacity = 0;
+  say(pick(["I'm up. I'm up.", 'Round two, motherfuckers.', 'Who put me on the carpet?']), 2.5);
 }
 
 async function setHero(kind) {
@@ -310,6 +481,8 @@ function enterZone(id, doorId, { instant = false } = {}) {
   scene.fog = def.fog ? new THREE.Fog(def.fog[0], def.fog[1], def.fog[2]) : null;
   nav = new NavGrid(zone.bounds, zone.colliders);
   zonePickups(zone);
+  player.target = null; foeShown = null;
+  populate(zone);
   swing = null; trail.on = false; trail.pts.length = 0;
   const sp = zone.spawns[doorId] || zone.spawns.start || Object.values(zone.spawns)[0];
   player.pos.set(sp.x, 0, sp.z); player.path = []; marker.visible = false;
@@ -387,8 +560,12 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
   if (!zone || player.transitioning) return;
   mouseDown = true; lastPointer = ev;
   const p = groundPoint(ev);
+  const foe = player.alive && enemyAt();
+  player.target = foe || null;
+  if (foe) { showFoe(foe); return; }
   const item = pickupAt();
   const door = !item && doorAt(ev, p);
+  if (!player.alive) return;
   if (item) walkTo(item.position.x, item.position.z);
   else if (door) walkTo(door.target.x, door.target.z);
   else if (p) walkTo(p.x, p.z);
@@ -403,6 +580,8 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (rotating) { hud.tip.style.display = 'none'; return; }
   if (!zone) return;
   const p = groundPoint(ev);
+  const foe = enemyAt();
+  if (foe) { showFoe(foe, 0.6); hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'pointer'; return; }
   const item = pickupAt();
   const door = !item && doorAt(ev, p);
   if (item) {
@@ -416,13 +595,13 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
     renderer.domElement.style.cursor = 'pointer';
   } else { hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'crosshair'; }
 });
-let holdTimer = 0;
+let holdTimer = 0, targetRepath = 0;
 window.addEventListener('wheel', (ev) => { zoom = Math.min(1.6, Math.max(0.55, zoom * (ev.deltaY > 0 ? 1.08 : 0.93))); }, { passive: true });
 window.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   keys.add(k);
   if (k === 'c' && hero && !ev.repeat) swapHero();
-  if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); attack(); }
+  if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); player.target = null; attack(); }
   if (hero && !ev.repeat && /^[1-9]$/.test(k)) { const id = slots()[+k - 1]; if (id) equip(id); }
   if ((k === 'i' || (k === 'escape' && invOpen)) && hero && !ev.repeat) toggleInventory();
   if (k === 'tab' && hero) { ev.preventDefault(); cycleWeapon(ev.shiftKey ? -1 : 1); }
@@ -449,16 +628,28 @@ function tick() {
     updateCamOffset();
     FWD.set(-CAM_OFFSET.x, 0, -CAM_OFFSET.z).normalize();
     RIGHT.set(-FWD.z, 0, FWD.x);
-    if (!player.transitioning) {
+    if (!player.transitioning && player.alive) {
       if (keys.has('w') || keys.has('arrowup')) move.add(FWD);
       if (keys.has('s') || keys.has('arrowdown')) move.sub(FWD);
       if (keys.has('d') || keys.has('arrowright')) move.add(RIGHT);
       if (keys.has('a') || keys.has('arrowleft')) move.sub(RIGHT);
       // hold mouse to keep walking toward cursor (Diablo style)
-      if (mouseDown && lastPointer) { holdTimer += dt; if (holdTimer > 0.25) { holdTimer = 0.12; const p = groundPoint(lastPointer); if (p && !doorAt(lastPointer, p)) walkTo(p.x, p.z); } } else holdTimer = 0;
+      if (mouseDown && lastPointer && !player.target) { holdTimer += dt; if (holdTimer > 0.25) { holdTimer = 0.12; const p = groundPoint(lastPointer); if (p && !doorAt(lastPointer, p)) walkTo(p.x, p.z); } } else holdTimer = 0;
+      // clicked a monster: walk up to it and hit it (keeps swinging while the button is held)
+      const tg = player.target;
+      if (tg && !tg.alive) player.target = null;
+      else if (tg) {
+        const w = WEAPONS[hero.weapon] || WEAPONS.fists;
+        const d = Math.hypot(tg.pos.x - player.pos.x, tg.pos.z - player.pos.z);
+        if (d <= w.reach + tg.radius - 0.1) {
+          player.path = []; marker.visible = false;
+          if (!hero.busy) { attack(); if (!mouseDown) player.target = null; }
+        } else if (!hero.busy) { targetRepath -= dt; if (targetRepath <= 0 || !player.path.length) { targetRepath = 0.25; walkTo(tg.pos.x, tg.pos.z); marker.visible = false; } }
+      }
     }
-    if (move.lengthSq() > 0) { player.path = []; marker.visible = false; move.normalize(); }
-    else if (player.path.length) {
+    const planted = hero.busy && player.target; // plant your feet while swinging at something
+    if (move.lengthSq() > 0) { player.path = []; player.target = null; marker.visible = false; move.normalize(); }
+    else if (player.path.length && player.alive && !planted) {
       const wp = player.path[0];
       tmp.set(wp.x - player.pos.x, 0, wp.z - player.pos.z);
       const d = tmp.length();
@@ -490,6 +681,15 @@ function tick() {
       if (!player.transitioning && dist < 0.85) collect(p);
     }
     updateSwing(dt);
+    if (zone.enemies?.length) {
+      for (const e of zone.enemies) e.update(dt, combat);
+      if (zone.enemies.some((e) => e.gone)) { zone.enemies = zone.enemies.filter((e) => !e.gone || !e.alive); zone.hittables = zone.enemies.filter((e) => e.alive); }
+      else zone.hittables = zone.enemies.filter((e) => e.alive);
+    }
+    updatePotions(dt, t);
+    if (player.alive && player.hp < player.maxHp && t - player.lastHurt > 4) { player.hp = Math.min(player.maxHp, player.hp + dt * 3); renderOrb(); }
+    hud.hurt.style.opacity = Math.max(0, (+hud.hurt.style.opacity || 0) - dt * 1.5);
+    updateFoe(); updateNums(dt);
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
@@ -503,7 +703,7 @@ function tick() {
       hud.bubble.style.left = ((tmp.x + 1) / 2) * window.innerWidth + 'px';
       hud.bubble.style.top = ((1 - tmp.y) / 2) * window.innerHeight + 'px';
     }
-    if (moving) nextIdleLine = t + 14;
+    if (moving || t - player.lastHurt < 5) nextIdleLine = t + 14;
     else if (t > nextIdleLine) { say(pick(hero.lines.idle), 3.5); nextIdleLine = t + 18; }
   }
   renderer.render(scene, camera);
@@ -517,6 +717,8 @@ async function start(kind) {
   const params = new URLSearchParams(location.search);
   const z = ZONES[params.get('zone')] ? params.get('zone') : START_ZONE;
   enterZone(z, 'start', { instant: true });
+  renderOrb();
+  setTimeout(prefetchEnemies, 4000);
   hud.cardTrack.textContent = 'Gingerdread presents';
   hud.cardTitle.textContent = 'The Joy of Giving';
   hud.cardSub.textContent = "Mom's living room. December 24th. 3:12 AM.";
@@ -531,5 +733,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { inv, equip, attack, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { inv, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;

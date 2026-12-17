@@ -1,0 +1,34 @@
+<!doctype html><html><body style="margin:0;background:#333">
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const files = q.get('files').split(',');
+const clipWant = q.get('clip') || 'Idle';
+const t = +(q.get('t') || 0.3);
+const cols = Math.min(files.length, +(q.get('cols') || 6)), rows = Math.ceil(files.length / cols);
+const S = 260;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(cols * S, rows * S); renderer.setScissorTest(true);
+document.body.appendChild(renderer.domElement);
+const loader = new GLTFLoader();
+const info = [];
+let i = 0;
+for (const f of files) {
+  const g = await loader.loadAsync((q.get('dir') || './vendor/') + f);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x444450);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2.2)); const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(2, 4, 3); scene.add(dl);
+  const root = g.scene; scene.add(root);
+  const clip = g.animations.find((a) => a.name === clipWant) || g.animations.find((a) => /idle/i.test(a.name)) || g.animations[0];
+  if (clip) { const m = new THREE.AnimationMixer(root); m.clipAction(clip).play(); m.update(t); }
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root); const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.01, 1000); const d = Math.max(size.x, size.y, size.z) * 2.2;
+  cam.position.set(c.x + d * 0.5, c.y + d * 0.25, c.z + d * 0.85); cam.lookAt(c);
+  const x = (i % cols) * S, y = (rows - 1 - Math.floor(i / cols)) * S;
+  renderer.setViewport(x, y, S, S); renderer.setScissor(x, y, S, S); renderer.render(scene, cam);
+  info.push({ f, h: +size.y.toFixed(2), w: +size.x.toFixed(2), anims: g.animations.map((a) => a.name).join(' ') });
+  i++;
+}
+window.INFO = info;
+</script></body></html>

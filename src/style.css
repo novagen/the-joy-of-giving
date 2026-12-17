@@ -114,3 +114,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #inventory .detail button:hover { background: #5a0a0a; }
 .drag-ghost { position: fixed; width: 64px; height: 64px; transform: translate(-50%, -50%); pointer-events: none; z-index: 20; filter: drop-shadow(0 4px 6px #000); }
 @media (max-width: 760px) { #inventory .cols { grid-template-columns: 1fr; } #inventory .detail { border: 0; padding: 0; } }
+
+/* ---------- combat HUD ---------- */
+#orb { position: absolute; left: 22px; bottom: 22px; width: 104px; height: 104px; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 40% 35%, #2a0a0a, #0a0000 70%); border: 3px solid #6a4a20; box-shadow: 0 0 0 2px #1a0c00, 0 0 18px rgba(0,0,0,.8), inset 0 0 18px #000; }
+#orb-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; transition: height .15s;
+  background: radial-gradient(circle at 40% 30%, #ff5a4a 0%, #c0101a 35%, #5a0006 100%); }
+#orb::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 25%, rgba(255,255,255,.35), transparent 35%); }
+#orb-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1;
+  font: 900 15px Impact, "Arial Black", sans-serif; color: #fff0e0; text-shadow: 1px 1px 0 #000, 0 0 4px #000; }
+#orb.low { animation: orbpulse .6s infinite alternate; }
+@keyframes orbpulse { to { box-shadow: 0 0 0 2px #1a0c00, 0 0 26px #f00, inset 0 0 18px #000; } }
+#hurt { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(160,0,0,.85) 100%); }
+#foe { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: none; text-align: center; min-width: 260px; }
+#foe b { display: block; font: 900 20px Impact, "Arial Black", sans-serif; letter-spacing: 1px; color: #f3e6d0; text-shadow: 0 0 6px #000, 2px 2px 0 #300; }
+#foe.champ b { color: #ff8a2a; }
+#foe .bar { height: 12px; margin: 4px auto 2px; width: 260px; background: #1a0000; border: 1px solid #6a4a20; box-shadow: 0 0 6px #000; }
+#foe .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(#e02020, #7a0008); transition: width .12s; }
+#foe small { font: 700 11px "Trebuchet MS", sans-serif; color: #cbb; text-shadow: 0 1px 2px #000; }
+#nums { position: absolute; inset: 0; overflow: hidden; }
+#nums .num { position: absolute; left: 0; top: 0; font: 900 20px Impact, "Arial Black", sans-serif; color: #fff4d0;
+  text-shadow: 1px 1px 0 #000, 0 0 4px #000; white-space: nowrap; will-change: transform; }
+#nums .num.big { font-size: 28px; color: #ffd030; }
+#nums .num.hurt { color: #ff4030; }
+#nums .num.heal { color: #60ff70; }
+#nums .num.taunt { font: italic 700 14px Georgia, serif; color: #ffe8d0; background: rgba(20,0,0,.7); padding: 3px 8px; border-radius: 6px; text-shadow: none; }
+#nums .num.taunt.champ { color: #ffb060; border: 1px solid #a33; font-size: 16px; }
