@@ -341,7 +341,7 @@ export const basement = dungeonZone({
     }
     wallSign(k, D, { i: 41, j: 15 }, ['SANTA DIED TONIGHT.', 'BUT HE STILL HAS HIS LIST.'], { w: 4.6, h: 0.9, opts: { bg: null, border: null, fg: '#e33', drip: true } });
     wallSign(k, D, { i: 2, j: 1 }, ["DON'T GO DOWN THERE"], { w: 2.6, h: 0.5, opts: { bg: null, border: null, fg: '#e33', drip: true } });
-    k.ambient(0x907070, 0x201010, 0.95);
+    k.ambient(0x907070, 0x201010, 1.3);
     k.sun(0xa04040, 0.35, [4, 12, 8]);
     return k.finish();
   },
@@ -492,7 +492,7 @@ export const freezer = dungeonZone({
     wallSign(k, D, { i: 40, j: 14 }, ['RUDOLPH', 'DOES NOT PLAY GAMES'], { w: 3.4, opts: { bg: null, border: null, fg: '#f33', drip: true }, emissive: 1 });
     k.light(0xff2020, 5, nest.x, 2.5, nest.z - 3, { distance: 12, flicker: 0.3 });
     k.snow(900, 0xe0f0ff, 0.35);
-    k.ambient(0x90b8e0, 0x0a1828, 0.55);
+    k.ambient(0x90b8e0, 0x0a1828, 0.8);
     k.sun(0xb0d8ff, 0.3, [4, 12, 8]);
     return k.finish();
   },
@@ -615,7 +615,7 @@ export const crypt = dungeonZone({
     k.light(0xff2000, 12, p.x, 3, p.z + 3, { distance: 18, flicker: 0.4 });
     for (let i = 0; i < 16; i++) candle(k, p.x + Math.cos(i * 0.39) * 5, 0, p.z + 7 + Math.sin(i * 0.39) * 4, false);
     wallSign(k, D, { i: 44, j: 13 }, ['HE KNOWS IF YOU', "HAVE BEEN BAD. YOU HAVE."], { w: 4.2, opts: { bg: null, border: null, fg: '#f33', drip: true }, emissive: 1 });
-    k.ambient(0xa07070, 0x301010, 1.0);
+    k.ambient(0xa07070, 0x301010, 1.4);
     k.sun(0xff6040, 0.35, [4, 14, 8]);
     return k.finish();
   },

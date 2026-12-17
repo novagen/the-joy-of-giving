@@ -59,13 +59,22 @@ export function dungeonZone(def) {
   return out;
 }
 
-// One shared cut state for all dungeon wall shaders: hero position and the direction to the camera.
+// Walls are cut down when they stand between the camera and the space around the hero: in a cone
+// opening from the hero towards the camera. Walls off to the side stay up, so the level keeps its
+// shape on screen instead of every wall on the camera's half of the map being flattened.
 const CUT = { uPlayer: { value: new THREE.Vector2() }, uCamDir: { value: new THREE.Vector2(1, 0) } };
-const CUT_A = -0.9, CUT_B = 0.5; // walls this far behind / in front of the hero (towards the camera) start / finish cutting
+const GLSL_CUT = `
+  float cutAmount(vec2 cell, vec2 player, vec2 camDir) {
+    vec2 d = cell - player;
+    float f = dot(d, camDir), l = abs(dot(d, vec2(-camDir.y, camDir.x)));
+    float r = 4.0 + 0.45 * max(f, 0.0);
+    return smoothstep(-0.7, 0.6, f) * (1.0 - smoothstep(r, r + 2.5, l)) * (1.0 - smoothstep(11.0, 14.0, f));
+  }`;
 const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function cutAt(x, z) {
   const p = CUT.uPlayer.value, d = CUT.uCamDir.value;
-  return smooth(CUT_A, CUT_B, (x - p.x) * d.x + (z - p.y) * d.y);
+  const dx = x - p.x, dz = z - p.y, f = dx * d.x + dz * d.y, l = Math.abs(-dx * d.y + dz * d.x), r = 4 + 0.45 * Math.max(f, 0);
+  return smooth(-0.7, 0.6, f) * (1 - smooth(r, r + 2.5, l)) * (1 - smooth(11, 14, f));
 }
 
 function wallMaterial(spec, low) {
@@ -77,10 +86,9 @@ function wallMaterial(spec, low) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uPlayer = CUT.uPlayer; sh.uniforms.uCamDir = CUT.uCamDir; sh.uniforms.uLow = uLow; sh.uniforms.uCap = capColor;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nuniform vec2 uPlayer;\nuniform vec2 uCamDir;\nuniform float uLow;\nvarying float vTop;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nuniform vec2 uPlayer;\nuniform vec2 uCamDir;\nuniform float uLow;\nvarying float vTop;' + GLSL_CUT)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float cutF = dot(aCell - uPlayer, uCamDir);
-        float cutK = smoothstep(${CUT_A.toFixed(2)}, ${CUT_B.toFixed(2)}, cutF);
+        float cutK = cutAmount(aCell, uPlayer, uCamDir);
         transformed.y *= mix(1.0, uLow, cutK);
         vTop = step(0.5, normal.y);`);
     sh.fragmentShader = sh.fragmentShader

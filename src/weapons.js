@@ -432,10 +432,9 @@ export function makePickup(id) {
     fragmentShader: 'uniform vec3 color; uniform float t; varying float vY; void main(){ float a = (1.0 - vY) * (0.4 + 0.12 * sin(t * 3.0 + vY * 9.0)); gl_FragColor = vec4(color * a, a); }',
   }));
   g.add(beam);
-  const light = new THREE.PointLight(col, 3, 4, 1.5); light.position.y = 0.9; g.add(light);
   const ph = Math.random() * 6;
   g.userData = {
-    id, model,
+    id, model, glow: { color: col, power: 3, dist: 4, y: 0.9 }, // lit by main.js's pool of loot lights
     update(dt, t) {
       spin.rotation.y += dt * 1.1;
       spin.position.y = 0.75 + Math.sin(t * 2 + ph) * 0.08;
