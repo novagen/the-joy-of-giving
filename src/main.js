@@ -58,7 +58,7 @@ async function setHero(kind) {
   if (hero) hero.detach();
   hero = next;
   hero.root.position.copy(player.pos); hero.root.rotation.y = player.rot;
-  hero.root.scale.setScalar(1.3);
+  hero.root.scale.setScalar(1.08); // ~1.95 m body, ~2.2 m with the hat; doors are 2.6
   scene.add(hero.root);
   hud.swap.textContent = `Playing: ${hero.name} (C to swap)`;
 }
