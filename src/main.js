@@ -17,7 +17,12 @@ app.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.5, 200);
-const CAM_OFFSET = new THREE.Vector3(13, 17, 13); // Diablo-ish 45 degree isometric view
+// Diablo-ish isometric view. Yaw can be rotated with right-drag or Q/E.
+const CAM_DIST = 18.4, CAM_HEIGHT = 17;
+let camYaw = Math.PI / 4, camYawTarget = camYaw;
+const CAM_OFFSET = new THREE.Vector3();
+function updateCamOffset() { CAM_OFFSET.set(Math.sin(camYaw) * CAM_DIST, CAM_HEIGHT, Math.cos(camYaw) * CAM_DIST); }
+updateCamOffset();
 let zoom = 1;
 const camTarget = new THREE.Vector3();
 
@@ -140,7 +145,11 @@ function walkTo(x, z) {
 }
 
 let mouseDown = false, lastPointer = null;
+let rotating = false, rotLastX = 0;
+renderer.domElement.addEventListener('contextmenu', (ev) => ev.preventDefault());
 renderer.domElement.addEventListener('pointerdown', (ev) => {
+  if (ev.button === 2) { rotating = true; rotLastX = ev.clientX; renderer.domElement.setPointerCapture?.(ev.pointerId); return; }
+  if (ev.button !== 0) return;
   if (!zone || player.transitioning) return;
   mouseDown = true; lastPointer = ev;
   const p = groundPoint(ev);
@@ -148,9 +157,14 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
   if (door) walkTo(door.target.x, door.target.z);
   else if (p) walkTo(p.x, p.z);
 });
-window.addEventListener('pointerup', () => { mouseDown = false; });
+window.addEventListener('pointerup', (ev) => { if (ev.button === 2) rotating = false; else mouseDown = false; });
+window.addEventListener('pointermove', (ev) => {
+  if (!rotating) return;
+  camYawTarget -= (ev.clientX - rotLastX) * 0.008; rotLastX = ev.clientX;
+});
 renderer.domElement.addEventListener('pointermove', (ev) => {
   lastPointer = ev;
+  if (rotating) { hud.tip.style.display = 'none'; return; }
   if (!zone) return;
   const p = groundPoint(ev);
   const door = doorAt(ev, p);
@@ -174,14 +188,20 @@ hud.swap.addEventListener('click', () => { setHero(heroKind === 'singer' ? 'kand
 
 // ---------- loop ----------
 const tmp = new THREE.Vector3();
-const FWD = new THREE.Vector3(-1, 0, -1).normalize(); // screen-up on the ground
-const RIGHT = new THREE.Vector3(1, 0, -1).normalize();
+const FWD = new THREE.Vector3(), RIGHT = new THREE.Vector3(); // screen-up / screen-right on the ground
 function tick() {
   timer.update();
   const dt = Math.min(timer.getDelta(), 0.05), t = timer.getElapsed();
   if (zone && hero) {
     let moving = false;
     const move = new THREE.Vector3();
+    // camera yaw: Q/E keys and right-drag ease toward the target
+    if (keys.has('q')) camYawTarget += dt * 2.2;
+    if (keys.has('e')) camYawTarget -= dt * 2.2;
+    camYaw += (camYawTarget - camYaw) * (1 - Math.exp(-dt * 12));
+    updateCamOffset();
+    FWD.set(-CAM_OFFSET.x, 0, -CAM_OFFSET.z).normalize();
+    RIGHT.set(-FWD.z, 0, FWD.x);
     if (!player.transitioning) {
       if (keys.has('w') || keys.has('arrowup')) move.add(FWD);
       if (keys.has('s') || keys.has('arrowdown')) move.sub(FWD);
@@ -214,7 +234,7 @@ function tick() {
       const r = d.rect;
       if (player.pos.x > r.minX && player.pos.x < r.maxX && player.pos.z > r.minZ && player.pos.z < r.maxZ) { useDoor(d); break; }
     }
-    for (const u of zone.updaters) u(dt, t, player);
+    for (const u of zone.updaters) u(dt, t, player, camera);
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
@@ -253,5 +273,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;
