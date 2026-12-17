@@ -4,6 +4,7 @@ import { signTex, rand, rr } from './textures.js';
 // ZoneKit: a little builder each zone uses to place geometry, colliders,
 // doors, lights and per-frame updaters. Units are metres, y is up.
 
+const PROXY_MAT = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); // hit-test only, never drawn
 const matCache = new Map();
 export function mat(color, opts = {}) {
   const key = color + JSON.stringify(opts, (k, v) => (v && v.isTexture ? v.uuid : v));
@@ -264,14 +265,26 @@ export class ZoneKit {
   occluder(obj, { side = null, mode = 'fade' } = {}) {
     if (!this.occluders) {
       this.occluders = [];
-      const ray = new THREE.Ray(), head = new THREE.Vector3(), hit = new THREE.Vector3();
+      // A building only counts as "in the way" when its real shape (not its bounding
+      // box) lies on the line from some part of the hero to the camera. Standing in
+      // front of a building never hides it.
+      const rc = new THREE.Raycaster(), from = new THREE.Vector3(), dir = new THREE.Vector3();
+      const HERO_PTS = [0.25, 0.9, 1.6], SKIN = 0.25;
+      const hides = (o, player, camera) => {
+        for (const y of HERO_PTS) {
+          from.set(player.pos.x, y, player.pos.z);
+          const maxD = camera.position.distanceTo(from);
+          dir.copy(camera.position).sub(from).normalize();
+          rc.ray.origin.copy(from); rc.ray.direction.copy(dir); rc.near = SKIN; rc.far = maxD;
+          if (!rc.ray.intersectsBox(o.box)) continue;
+          if (rc.intersectObjects(o.proxy, false).length) return true;
+        }
+        return false;
+      };
       this.update((dt, t, player, camera) => {
         if (!camera || !player) return;
-        head.set(player.pos.x, 1.2, player.pos.z);
-        ray.origin.copy(head); ray.direction.copy(camera.position).sub(head).normalize();
-        const maxD = camera.position.distanceTo(head);
         for (const o of this.occluders) {
-          const blocking = !!ray.intersectBox(o.box, hit) && hit.distanceTo(head) < maxD;
+          const blocking = hides(o, player, camera);
           const wallCut = o.side && this.wallCut ? this.wallCut(o.side) : 0; // 1 = its wall is cut away
           const target = blocking ? 0.15 : 1 - 0.85 * wallCut;
           o.fade += (target - o.fade) * Math.min(1, dt * 8);
@@ -299,7 +312,15 @@ export class ZoneKit {
       m.material = m.material.clone(); mats.push(m.material);
     });
     obj.updateMatrixWorld(true);
-    this.occluders.push({ obj, side, mode, box: new THREE.Box3().setFromObject(obj, true), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
+    // Frozen full-size copy of the shape, used only for the hiding test, so cutting
+    // the building down never changes the answer (no flicker).
+    const proxy = [];
+    obj.traverse((m) => {
+      if (!m.isMesh || !m.geometry) return;
+      const p = new THREE.Mesh(m.geometry, PROXY_MAT);
+      p.matrixAutoUpdate = false; p.matrixWorld.copy(m.matrixWorld); proxy.push(p);
+    });
+    this.occluders.push({ obj, side, mode, proxy, box: new THREE.Box3().setFromObject(obj, true), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
     return obj;
   }
 
