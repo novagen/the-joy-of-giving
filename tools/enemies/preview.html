@@ -2,24 +2,28 @@
 <div id="labels" style="position:absolute;inset:0;pointer-events:none"></div>
 <script type="module">
 // Enemy types as the game builds them (recolours + props). ?types=a,b&anim=idle|walk|run|attack|hit|death&t=0.3&cols=6&view=front|side|q
+// ?npc shows the townsfolk from src/npcs.js instead (anim = a clip name there: Idle, Walk, Wave, Yes, No, HitReact...)
 import * as THREE from 'three';
 import { loadEnemyType, Enemy, ENEMY_TYPES } from '/src/enemies.js';
+import { loadNpcType, Npc, NPC_TYPES } from '/src/npcs.js';
 const q = new URLSearchParams(location.search);
-const types = (q.get('types') || Object.keys(ENEMY_TYPES).join(',')).split(',');
+const NPC = q.has('npc');
+const types = (q.get('types') || Object.keys(NPC ? NPC_TYPES : ENEMY_TYPES).join(',')).split(',');
 const animKey = q.get('anim') || 'idle', t = +(q.get('t') || 0.3), view = q.get('view') || 'q';
 const cols = Math.min(types.length, +(q.get('cols') || 6)), rows = Math.ceil(types.length / cols), S = +(q.get('s') || 230);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(cols * S, rows * S); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
 let i = 0;
 for (const id of types) {
-  const tpl = await loadEnemyType(id);
-  const e = new Enemy(tpl, 0, 0, {});
+  const tpl = NPC ? await loadNpcType(id) : await loadEnemyType(id);
+  const e = NPC ? new Npc(tpl, { x: 0, z: 0 }) : new Enemy(tpl, 0, 0, {});
+  if (NPC) { e.fam = {}; e.anim = { idle: 'Idle', walk: 'Walk', run: 'Run', hit: 'HitReact', attack: ['Punch'] }; e.def.hp = '-'; }
   e.rot = view === 'front' ? 0 : view === 'side' ? Math.PI / 2 : 0.6; e.root.rotation.y = e.rot;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3a3a44);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 2)); const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(2, 4, 4); scene.add(dl);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(1.5, 24), new THREE.MeshStandardMaterial({ color: 0x555560 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   scene.add(e.root);
-  const clip = animKey === 'attack' ? e.anim.attack[0] : e.anim[animKey];
+  const clip = animKey === 'attack' ? e.anim.attack[0] : e.anim[animKey] || animKey;
   e.mixer.stopAllAction(); const a = e.actions[clip]; if (a) { a.reset().play(); }
   e.mixer.setTime(t * (a ? a.getClip().duration : 1));
   if (e.fam.fly) e.root.position.y = e.def.hover ?? 0.5;

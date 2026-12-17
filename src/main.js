@@ -5,7 +5,8 @@ import { makeHero, loadHeroes, normalizeHero } from './heroes.js';
 import { mat } from './engine/kit.js';
 import { WEAPONS, RARITY, buildWeapon, makePickup, weaponIcon, Trail, Sparks, PICKUP_LINES } from './weapons.js';
 import { spawnZoneEnemies, zoneEnemyTypes, loadEnemyType, Enemy } from './enemies.js';
-import { makeGlogg, ITEMS, ITEM_RARITY, HEAL_DROPS, junkFor, itemIcon, makeItemDrop, TROPHIES, trophyId } from './loot.js';
+import { makeGlogg, ITEMS, ITEM_RARITY, HEAL_DROPS, junkFor, itemIcon, makeItemDrop, TROPHIES, trophyId, makeCoins, sellPrice, WEAPON_PRICE, weaponSellPrice } from './loot.js';
+import { spawnZoneNpcs, loadNpcType, NPC_TYPES } from './npcs.js';
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');
@@ -39,7 +40,7 @@ const $ = (id) => document.getElementById(id);
 const hud = { zone: $('zone-name'), tip: $('tooltip'), bubble: $('bubble'), fade: $('fade'), card: $('card'),
   cardTrack: $('card-track'), cardTitle: $('card-title'), cardSub: $('card-sub'), doorlist: $('doorlist'), swap: $('swap-btn'),
   hotbar: $('hotbar'), loot: $('loot'), inv: $('inventory'), invBtn: $('inv-btn'),
-  orb: $('orb'), orbFill: $('orb-fill'), orbText: $('orb-text'), lvl: $('lvl'), xp: $('xp'), quaff: $('quaff'), foe: $('foe'), nums: $('nums'), hurt: $('hurt') };
+  orb: $('orb'), orbFill: $('orb-fill'), orbText: $('orb-text'), lvl: $('lvl'), xp: $('xp'), quaff: $('quaff'), wallet: $('wallet'), shop: $('shop'), foe: $('foe'), nums: $('nums'), hurt: $('hurt') };
 
 // ---------- state ----------
 const built = new Map(); // zone id -> built zone (cached)
@@ -62,9 +63,9 @@ let bubbleUntil = 0, nextIdleLine = 12;
 const SAVE_KEY = 'joy.weapons.v1';
 const SIGNATURE = { max: 'fists', kandy: 'whip' };
 const inv = (() => {
-  const def = { owned: [], equipped: {}, dropped: {}, bag: [], trophies: [] };
+  const def = { owned: [], equipped: {}, dropped: {}, bag: [], trophies: [], kr: 0, sold: [] };
   if (new URLSearchParams(location.search).has('fresh')) return def;
-  try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v && Array.isArray(v.owned)) return { ...def, ...v, owned: v.owned.filter((id) => WEAPONS[id]), dropped: v.dropped || {}, bag: (v.bag || []).filter((s) => ITEMS[s.id] && s.n > 0), trophies: (v.trophies || []).filter((b) => TROPHIES[b]) }; } catch { /* ignore */ }
+  try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v && Array.isArray(v.owned)) return { ...def, ...v, owned: v.owned.filter((id) => WEAPONS[id]), dropped: v.dropped || {}, bag: (v.bag || []).filter((s) => ITEMS[s.id] && s.n > 0), trophies: (v.trophies || []).filter((b) => TROPHIES[b]), kr: Math.max(0, v.kr | 0), sold: (v.sold || []).filter((id) => WEAPONS[id] && !(v.owned || []).includes(id)) }; } catch { /* ignore */ }
   return def;
 })();
 const saveInv = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(inv)); } catch { /* private mode */ } };
@@ -137,7 +138,7 @@ const HEAL_LINES = {
 function useItem(id) {
   const it = ITEMS[id];
   if (!it || !player.alive) return;
-  if (it.kind !== 'heal') { say(pick(['What am I supposed to do with that?', 'Not even I would eat that.', 'Maybe somebody will buy it. Some day.']), 2); return; }
+  if (it.kind !== 'heal') { say(pick(['What am I supposed to do with that?', 'Not even I would eat that.', 'Fat Lasse might buy it. He buys anything.']), 2); return; }
   if (player.hp >= player.maxHp) { say(pick(['Not thirsty. Yet.', "I'm fine. Save it.", 'Full health. Full of something, anyway.']), 1.8); return; }
   if (!takeItem(id)) return;
   const heal = Math.round(player.maxHp * it.heal);
@@ -206,7 +207,7 @@ function zonePickups(z) {
   z.pickups = [];
   for (const id of Object.keys(WEAPONS)) {
     const at = inv.dropped[id] || LOOT_HOME[id];
-    if (inv.owned.includes(id) || !at || at.zone !== zid) continue;
+    if (inv.owned.includes(id) || inv.sold.includes(id) || !at || at.zone !== zid) continue;
     let x = at.x, zz = at.z;
     if (at.snap) { // keep it out of furniture
       grid ||= new NavGrid(z.bounds, z.colliders);
@@ -281,7 +282,7 @@ const statRow = (label, v, cmp, fmt = (x) => x) => {
 };
 function stuffDetail(id) {
   const it = ITEMS[id], r = ITEM_RARITY[it.rarity], s = inv.bag.find((o) => o.id === id);
-  const heal = it.kind === 'heal' ? `<table><tr><td>Heals</td><td>${Math.round(player.maxHp * it.heal)} (${Math.round(it.heal * 100)}%)</td></tr><tr><td>Carrying</td><td>${s?.n || 0}</td></tr></table>` : `<table><tr><td>Carrying</td><td>${s?.n || 0}</td></tr><tr><td>Worth</td><td>Nothing yet</td></tr></table>`;
+  const heal = it.kind === 'heal' ? `<table><tr><td>Heals</td><td>${Math.round(player.maxHp * it.heal)} (${Math.round(it.heal * 100)}%)</td></tr><tr><td>Carrying</td><td>${s?.n || 0}</td></tr></table>` : `<table><tr><td>Carrying</td><td>${s?.n || 0}</td></tr><tr><td>Lasse pays</td><td>${sellPrice(it)} kr each</td></tr></table>`;
   return `<h3 style="color:${r.color}">${it.name}</h3><div class="kind">${it.kind === 'heal' ? `${r.label} · healing` : 'Junk'}</div>${heal}<q>${it.desc}</q>
     <div class="btns">${it.kind === 'heal' ? `<button data-act="use" data-item="${id}">Eat / drink</button>` : ''}<button data-act="toss" data-item="${id}">Throw away</button></div>`;
 }
@@ -322,6 +323,7 @@ function renderInventory() {
       <div class="gslot body"><span>Body</span><em>Nothing better yet</em></div>
       <div class="gslot trinket"><span>Trinket</span><em>Nothing yet</em></div>
     </div>
+    <div class="found">Kronor: <b class="kr">${inv.kr} kr</b></div>
     <div class="found">Weapons found: ${inv.owned.length} / ${Object.keys(WEAPONS).length - 2}</div>
     <div class="trophies"><span>Boss trophies ${inv.trophies.length} / ${Object.keys(TROPHIES).length}</span>${Object.entries(TROPHIES).map(([b, t]) => inv.trophies.includes(b)
       ? `<img src="${itemIcon('trophy_' + b)}" title="${t.name}: ${t.desc.replace(/"/g, '&quot;')}" alt="">` : `<i title="Dropped by ${t.boss}">?</i>`).join('')}</div>`;
@@ -452,19 +454,22 @@ async function populate(z) {
 async function prefetchEnemies() {
   // the weapons' inventory icons first (cheap), so the first pickup of each doesn't stall on shader compiles and a GPU read-back
   for (const id of Object.keys(WEAPONS)) { weaponIcon(renderer, id); await wait(60); }
+  for (const id of Object.keys(NPC_TYPES)) { await loadNpcType(id).catch(() => {}); await wait(150); }
   for (const d of Object.values(ZONES)) for (const id of zoneEnemyTypes(d)) { await loadEnemyType(id).catch(() => {}); await wait(150); }
 }
 
 // floating numbers / words over heads
 const nums = [];
-function floatText(text, pos, { cls = '', y = 2.2, life = 0.9 } = {}) {
+function floatText(text, pos, { cls = '', y = 2.2, life = 0.9, follow = null } = {}) {
   const el = document.createElement('div'); el.className = 'num ' + cls; el.textContent = text; hud.nums.appendChild(el);
-  nums.push({ el, p: new THREE.Vector3(pos.x + (Math.random() - 0.5) * 0.4, y, pos.z), t: 0, life });
+  nums.push({ el, p: new THREE.Vector3(pos.x + (follow ? 0 : (Math.random() - 0.5) * 0.4), y, pos.z), t: 0, life, follow });
+  return el;
 }
 function updateNums(dt) {
   for (let i = nums.length - 1; i >= 0; i--) {
-    const n = nums[i]; n.t += dt; n.p.y += dt * 1.1;
-    if (n.t > n.life) { n.el.remove(); nums.splice(i, 1); continue; }
+    const n = nums[i]; n.t += dt;
+    if (n.follow) { n.p.x = n.follow.pos.x; n.p.z = n.follow.pos.z; n.p.y += dt * 0.08; } else n.p.y += dt * 1.1; // speech stays over its speaker
+    if (n.t > n.life || !n.el.isConnected) { n.el.remove(); nums.splice(i, 1); continue; }
     tmp.copy(n.p).project(camera);
     n.el.style.transform = `translate(${((tmp.x + 1) / 2) * window.innerWidth}px, ${((1 - tmp.y) / 2) * window.innerHeight}px) translate(-50%, -50%)`;
     n.el.style.opacity = Math.min(1, (n.life - n.t) * 4);
@@ -498,6 +503,11 @@ const KILL_LINES = {
   kandy: ['Good boy.', 'Naughty list. Permanently.', 'Every naughty elf gets the whip tonight.', 'Next.', 'Who wants a present?'],
 };
 const combat = {
+  onNpcHit(npc, line) {
+    speak(npc, line, 'hurt');
+    sparks.burst(tmp.copy(npc.pos).setY(1.1), 'blood', 8);
+    if (npc.def.shop) { shopState.surcharge = Math.min(1, +(shopState.surcharge + 0.1).toFixed(2)); renderShop(); }
+  },
   player, get nav() { return nav; }, get colliders() { return zone.colliders; }, get enemies() { return zone.enemies || []; },
   hitPlayer(dmg, from) {
     if (!player.alive || player.transitioning) return;
@@ -555,10 +565,16 @@ function dropItem(id, at) {
   const g = makeItemDrop(id); g.position.set(at.x, 0, at.z); g.userData.armed = true; zone.group.add(g);
   (zone.items ||= []).push(g);
 }
+function dropCoins(at, n) {
+  const g = makeCoins(n); g.position.set(at.x, 0, at.z); g.userData.armed = true; zone.group.add(g);
+  (zone.items ||= []).push(g);
+}
+function addKr(n) { inv.kr = Math.max(0, inv.kr + n); saveInv(); renderWallet(); }
+function renderWallet() { hud.wallet.querySelector('b').textContent = inv.kr; }
 function dropWeaponFrom(e, at) {
   // a weapon nobody owns that isn't already lying around in this zone
   const lying = new Set((zone.pickups || []).map((p) => p.userData.id));
-  const pool = Object.keys(WEAPONS).filter((id) => !SIGNATURE_IDS.has(id) && !inv.owned.includes(id) && !lying.has(id));
+  const pool = Object.keys(WEAPONS).filter((id) => !SIGNATURE_IDS.has(id) && !inv.owned.includes(id) && !inv.sold.includes(id) && !lying.has(id));
   if (!pool.length) return false;
   const id = pick(pool);
   inv.dropped[id] = { zone: zone.def.id, x: at.x, z: at.z }; saveInv();
@@ -582,9 +598,12 @@ function dropLoot(e) {
     if (Math.random() < 0.14) drops.push(pick(HEAL_DROPS));
     if (Math.random() < 0.04) drops.push('weapon');
   }
+  // kronor: most monsters carry a bit, bosses a lot
+  if (e.champion || Math.random() < 0.6) drops.push('coins');
   drops.forEach((d, i) => {
     const at = scatter(e, i, drops.length);
-    if (d === 'glogg') dropGlogg(at.x, at.z);
+    if (d === 'coins') dropCoins(at, Math.max(1, Math.round(e.maxHp * (e.champion ? 1.5 : 0.35) * (0.6 + Math.random() * 0.8))));
+    else if (d === 'glogg') dropGlogg(at.x, at.z);
     else if (d === 'weapon') dropWeaponFrom(e, at);
     else dropItem(d, at);
   });
@@ -624,6 +643,11 @@ function updateItems(dt, t) {
     if (!player.alive || player.transitioning) continue;
     const dist = Math.hypot(g.position.x - player.pos.x, g.position.z - player.pos.z);
     if (!g.userData.armed) { if (dist > 1.2) g.userData.armed = true; continue; }
+    if (dist < 0.75 && g.userData.coins) { // money never fills the bag
+      g.userData.taken = true; g.removeFromParent(); addKr(g.userData.coins);
+      floatText(`+${g.userData.coins} kr`, g.position, { cls: 'kr', y: 1.4, life: 1.4 });
+      continue;
+    }
     if (dist < 0.75) {
       const id = g.userData.id, it = ITEMS[id];
       if (it.kind === 'trophy') { g.userData.taken = true; g.removeFromParent(); collectTrophy(it); continue; }
@@ -658,6 +682,172 @@ function updatePotions(dt, t) {
   }
   if (zone.potions) zone.potions = zone.potions.filter((g) => !g.userData.taken);
 }
+// ---------- townsfolk and Fat Lasse's shop ----------
+// Zones list their people in def.npcs (src/npcs.js). Click one to talk; Lasse opens the shop.
+let npcChatAt = -99, lastNpcSaid = new Map();
+function speak(npc, text, cls = '') {
+  lastNpcSaid.get(npc)?.remove();
+  const el = floatText(text, npc.pos, { cls: 'taunt npc ' + cls, y: npc.def.h + 0.45, life: Math.min(6, 2.2 + text.length / 22), follow: npc });
+  lastNpcSaid.set(npc, el);
+  if (shopOpen && npc === shopKeeper) hud.shop.querySelector('.says').textContent = `"${text}"`;
+}
+const npcCtx = {
+  get player() { return player; }, get nav() { return nav; }, get colliders() { return zone.colliders; },
+  get others() { return zone.npcs || []; }, get spots() { return zone.def.npcSpots; },
+  canChat() { if (clock.elapsedTime - npcChatAt < 4 || player.transitioning || shopOpen) return false; npcChatAt = clock.elapsedTime; return true; },
+  onNpcChat(npc, line) { speak(npc, line); },
+};
+async function populateNpcs(z) {
+  if (z.npcs || z.npcsLoading || !z.def.npcs?.length) return;
+  z.npcsLoading = true;
+  try { z.npcs = await spawnZoneNpcs(z); for (const n of z.npcs) z.group.add(n.root); } finally { z.npcsLoading = false; }
+}
+function npcAt() {
+  const boxes = (zone?.npcs || []).map((n) => n.hitbox);
+  if (!boxes.length) return null;
+  const hits = raycaster.intersectObjects(boxes, false);
+  return hits.length ? hits[0].object.userData.npc : null;
+}
+const talkReach = (n) => (n.def.shop ? 2.5 : 1.9);
+function walkToNpc(n) { const t = n.talkAt || zone.def.npcs?.find((d) => d.type === n.id)?.talkAt || n.pos; walkTo(t.x, t.z); }
+function talkTo(n) {
+  player.talkTo = null; player.path = []; marker.visible = false;
+  player.rot = Math.atan2(n.pos.x - player.pos.x, n.pos.z - player.pos.z);
+  speak(n, n.talk());
+  if (n.def.shop) setTimeout(() => openShop(n), 350);
+}
+
+// The shop screen: Lasse's stuff on the left, yours on the right. Healing items never run out; his
+// weapons are whatever you sold him plus a couple of fresh ones each visit. Hitting him costs you.
+let shopOpen = false, shopSel = null, shopKeeper = null;
+const shopState = { surcharge: 0, featured: [] };
+function rollShopStock() {
+  const pool = Object.keys(WEAPONS).filter((id) => !SIGNATURE_IDS.has(id) && WEAPONS[id].rarity !== 'unique' && !inv.owned.includes(id) && !inv.sold.includes(id) && !inv.dropped[id]);
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  shopState.featured = pool.slice(0, 2); shopState.surcharge = 0;
+}
+const SHOP_HEALS = ['glogg', 'meatballs', 'herring', 'brandybutter', 'snaps', 'ham'];
+const markup = (n) => Math.round(n * (1 + shopState.surcharge));
+const buyPrice = (key) => markup(key.startsWith('item:') ? ITEMS[key.slice(5)].price : WEAPON_PRICE[WEAPONS[key].rarity]);
+const sellValue = (key) => (key.startsWith('item:') ? sellPrice(ITEMS[key.slice(5)]) : weaponSellPrice(WEAPONS[key]));
+function shopWeapons() { return [...inv.sold, ...shopState.featured.filter((id) => !inv.owned.includes(id) && !inv.sold.includes(id))].filter((id) => !inv.owned.includes(id)); }
+const LASSE = {
+  buy: ['Pleasure doing business. Mostly mine.', 'No refunds. Ever. Not even in death.', 'Enjoy. Try not to die before it digests.', 'Sold! To the idiot in the Santa hat.'],
+  sell: ['I\'ll give you... that. Take it or I\'ll take it.', 'Lovely. Disgusting. Sold.', 'Somebody will buy this. Probably a priest.', 'Into the pile it goes.'],
+  broke: ['You can\'t afford that. Go kill something and come back.', 'No money, no glögg. Those are the rules. I made them.', 'Your wallet is emptier than your mom\'s pride.'],
+  full: ['Your bag is full of crap. Sell me some first.'],
+  junk: ['All of it? Christ. Fine. Here.', 'A whole bag of filth. My favourite.'],
+};
+function openShop(n) {
+  if (!n || Math.hypot(n.pos.x - player.pos.x, n.pos.z - player.pos.z) > talkReach(n) + 1) return;
+  shopKeeper = n; shopOpen = true; shopSel = null;
+  if (invOpen) toggleInventory(false);
+  hud.tip.style.display = 'none';
+  hud.shop.querySelector('.says').textContent = '"What do you want? I\'m busy. Doing nothing. Expensively."';
+  hud.shop.classList.add('show'); renderShop();
+}
+function closeShop() { shopOpen = false; hud.shop.classList.remove('show'); hud.tip.style.display = 'none'; }
+function shopDetail(key, side) {
+  if (!key) return '<p class="hint">Click something. Left side is his, right side is yours.</p>';
+  const isItem = key.startsWith('item:'), id = isItem ? key.slice(5) : key;
+  const price = side === 'buy' ? buyPrice(key) : sellValue(key);
+  let head, body = '';
+  if (isItem) {
+    const it = ITEMS[id], r = ITEM_RARITY[it.rarity], s = inv.bag.find((o) => o.id === id);
+    head = `<h3 style="color:${r.color}">${it.name}</h3><div class="kind">${it.kind === 'heal' ? `${r.label} · heals ${Math.round(it.heal * 100)}%` : 'Junk'} · you have ${s?.n || 0}</div>`;
+    body = `<q>${it.desc}</q>`;
+  } else {
+    const w = WEAPONS[id], r = RARITY[w.rarity];
+    head = `<h3 style="color:${r.color}">${w.name}</h3><div class="kind">${r.label} weapon · damage ${w.dmg[0]}-${w.dmg[1]} · reach ${w.reach} m</div>`;
+    body = `<q>${w.desc}</q>`;
+  }
+  const btn = side === 'buy'
+    ? `<button data-act="buy" data-key="${key}"${inv.kr < price ? ' class="no"' : ''}>Buy for ${price} kr</button>`
+    : `<button data-act="sell" data-key="${key}">Sell for ${price} kr</button>${isItem && (inv.bag.find((o) => o.id === id)?.n || 0) > 1 ? `<button data-act="sellall" data-key="${key}">Sell all</button>` : ''}`;
+  return `${head}<div class="price">${side === 'buy' ? 'He wants' : 'He pays'} <b>${price} kr</b>${side === 'buy' && shopState.surcharge ? ` <span class="down">(+${Math.round(shopState.surcharge * 100)}% assault surcharge)</span>` : ''}</div>${body}<div class="btns">${btn}</div>`;
+}
+function renderShop() {
+  if (!shopOpen) return;
+  const cell = (key, side) => {
+    const isItem = key.startsWith('item:'), id = isItem ? key.slice(5) : key;
+    const rc = isItem ? ITEM_RARITY[ITEMS[id].rarity].color : RARITY[WEAPONS[id].rarity].color;
+    const n = isItem && side === 'sell' ? inv.bag.find((o) => o.id === id)?.n : 0;
+    const price = side === 'buy' ? buyPrice(key) : sellValue(key);
+    return `<div class="cell${shopSel?.key === key && shopSel.side === side ? ' sel' : ''}${side === 'buy' && inv.kr < price ? ' dear' : ''}" data-key="${key}" data-side="${side}" style="--rc:${rc}">
+      <img src="${isItem ? itemIcon(id) : weaponIcon(renderer, id)}" alt="" draggable="false">${n > 1 ? `<u>${n}</u>` : ''}<s>${price}</s></div>`;
+  };
+  const buy = [...SHOP_HEALS.map((id) => 'item:' + id), ...shopWeapons()];
+  const sell = [...inv.bag.map((st) => 'item:' + st.id), ...inv.owned];
+  const junkTotal = inv.bag.reduce((a, st) => a + (ITEMS[st.id].kind === 'junk' ? sellPrice(ITEMS[st.id]) * st.n : 0), 0);
+  hud.shop.querySelector('.wallet-line').innerHTML = `You have <b>${inv.kr} kr</b>${shopState.surcharge ? ` · <span class="down">assault surcharge +${Math.round(shopState.surcharge * 100)}%</span>` : ''}`;
+  hud.shop.querySelector('.buy').innerHTML = buy.map((k) => cell(k, 'buy')).join('');
+  hud.shop.querySelector('.sell').innerHTML = sell.length ? sell.map((k) => cell(k, 'sell')).join('') : '<p class="hint">Nothing to sell. Your signature weapon is not for sale. Neither are you. Yet.</p>';
+  hud.shop.querySelector('.junkall').innerHTML = junkTotal ? `<button data-act="junk">Sell all junk for ${junkTotal} kr</button>` : '';
+  hud.shop.querySelector('.detail').innerHTML = shopDetail(shopSel?.key, shopSel?.side);
+}
+function shopBuy(key) {
+  const price = buyPrice(key);
+  if (inv.kr < price) { speak(shopKeeper, pick(LASSE.broke)); return; }
+  if (key.startsWith('item:')) {
+    if (!addItem(key.slice(5))) { speak(shopKeeper, pick(LASSE.full)); return; }
+  } else {
+    if (bagFree() <= 0) { speak(shopKeeper, pick(LASSE.full)); return; }
+    inv.owned.push(key); inv.sold = inv.sold.filter((o) => o !== key); delete inv.dropped[key];
+    shopState.featured = shopState.featured.filter((o) => o !== key);
+    renderHotbar(); shopSel = null;
+  }
+  addKr(-price); speak(shopKeeper, pick(LASSE.buy));
+  sparks.burst(tmp.copy(player.pos).setY(1.2), 'confetti', 12);
+  renderShop();
+}
+function shopSell(key, all = false) {
+  if (key.startsWith('item:')) {
+    const id = key.slice(5), st = inv.bag.find((o) => o.id === id); if (!st) return;
+    const n = all ? st.n : 1;
+    st.n -= n; if (st.n <= 0) { inv.bag = inv.bag.filter((o) => o !== st); shopSel = null; }
+    saveInv(); renderQuaff(); addKr(sellPrice(ITEMS[id]) * n);
+  } else {
+    if (!inv.owned.includes(key)) return;
+    inv.owned = inv.owned.filter((o) => o !== key); inv.sold = [key, ...inv.sold.filter((o) => o !== key)].slice(0, 6);
+    for (const k of Object.keys(inv.equipped)) if (inv.equipped[k] === key) delete inv.equipped[k];
+    if (hero.weapon === key) equip(SIGNATURE[heroKind], { quiet: true }); else renderHotbar();
+    addKr(weaponSellPrice(WEAPONS[key])); shopSel = null;
+  }
+  speak(shopKeeper, pick(LASSE.sell));
+  renderShop();
+}
+function shopSellJunk() {
+  let total = 0;
+  inv.bag = inv.bag.filter((st) => { if (ITEMS[st.id].kind !== 'junk') return true; total += sellPrice(ITEMS[st.id]) * st.n; return false; });
+  if (!total) return;
+  saveInv(); addKr(total); shopSel = null;
+  speak(shopKeeper, pick(LASSE.junk));
+  floatText(`+${total} kr`, player.pos, { cls: 'kr', y: 2.4, life: 1.6 });
+  renderShop();
+}
+{
+  const panel = hud.shop;
+  panel.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  panel.addEventListener('contextmenu', (ev) => {
+    ev.preventDefault();
+    const c = ev.target.closest('.cell[data-key]'); if (!c) return;
+    if (c.dataset.side === 'buy') shopBuy(c.dataset.key); else shopSell(c.dataset.key);
+  });
+  panel.addEventListener('pointerover', (ev) => { const c = ev.target.closest('.cell[data-key]'); if (c) panel.querySelector('.detail').innerHTML = shopDetail(c.dataset.key, c.dataset.side); });
+  panel.addEventListener('pointerout', (ev) => { if (ev.target.closest('.cell[data-key]')) panel.querySelector('.detail').innerHTML = shopDetail(shopSel?.key, shopSel?.side); });
+  panel.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-act]');
+    if (b) {
+      const a = b.dataset.act;
+      if (a === 'buy') shopBuy(b.dataset.key); else if (a === 'sell') shopSell(b.dataset.key); else if (a === 'sellall') shopSell(b.dataset.key, true); else if (a === 'junk') shopSellJunk();
+      return;
+    }
+    const c = ev.target.closest('.cell[data-key]');
+    if (c) { shopSel = { key: c.dataset.key, side: c.dataset.side }; renderShop(); return; }
+    if (ev.target.closest('.close')) closeShop();
+  });
+}
+
 // ---------- the altar on the town square and the final boss ----------
 // Eight candles, one per boss trophy. With all of them, step on it and Krampus rises from the flames.
 // The trophies are spent when he dies (die to him and they stay yours: go back and try again).
@@ -795,6 +985,10 @@ function enterZone(id, doorId, { instant = false } = {}) {
   if (id === ALTAR_ZONE && !zone.altar) buildAltar(zone);
   player.target = null; foeShown = null;
   populate(zone);
+  populateNpcs(zone);
+  if (shopOpen) closeShop();
+  if (id === 'shop') rollShopStock();
+  player.talkTo = null;
   swing = null; trail.on = false; trail.pts.length = 0;
   const sp = zone.spawns[doorId] || zone.spawns.start || Object.values(zone.spawns)[0];
   player.pos.set(sp.x, 0, sp.z); player.path = []; marker.visible = false;
@@ -927,8 +1121,10 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
   mouseDown = true; lastPointer = ev;
   const p = groundPoint(ev);
   const foe = player.alive && enemyAt();
-  player.target = foe || null;
+  player.target = foe || null; player.talkTo = null;
   if (foe) { showFoe(foe); return; }
+  const npc = player.alive && npcAt();
+  if (npc) { mouseDown = false; if (Math.hypot(npc.pos.x - player.pos.x, npc.pos.z - player.pos.z) <= talkReach(npc)) talkTo(npc); else { player.talkTo = npc; walkToNpc(npc); } return; }
   const item = pickupAt();
   const door = !item && doorAt(ev, p);
   if (!player.alive) return;
@@ -948,6 +1144,12 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   const p = groundPoint(ev);
   const foe = enemyAt();
   if (foe) { showFoe(foe, 0.6); hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'pointer'; return; }
+  const npc = npcAt();
+  if (npc) {
+    hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
+    hud.tip.innerHTML = `<span style="color:#9fe0ff">${npc.name}</span><small>${npc.def.title} · click to ${npc.def.shop ? 'trade' : 'talk'}</small>`;
+    renderer.domElement.style.cursor = 'pointer'; return;
+  }
   const item = pickupAt();
   const door = !item && doorAt(ev, p);
   if (item && item.name.startsWith('item:')) {
@@ -979,7 +1181,8 @@ window.addEventListener('keydown', (ev) => {
   if (k === 'c' && hero && !ev.repeat) swapHero();
   if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); player.target = null; attack(); }
   if (hero && !ev.repeat && /^[1-9]$/.test(k)) { const id = slots()[+k - 1]; if (id) equip(id); }
-  if ((k === 'i' || (k === 'escape' && invOpen)) && hero && !ev.repeat) toggleInventory();
+  if (k === 'escape' && shopOpen) { closeShop(); return; }
+  if ((k === 'i' || (k === 'escape' && invOpen)) && hero && !ev.repeat) { if (shopOpen) closeShop(); toggleInventory(); }
   if (k === 'tab' && hero) { ev.preventDefault(); cycleWeapon(ev.shiftKey ? -1 : 1); }
   if (k === 'f' && hero && !ev.repeat) quickHeal();
   if (k === 'm' && !ev.repeat) hud.doorlist.style.display = hud.doorlist.style.display === 'block' ? 'none' : 'block';
@@ -1024,8 +1227,14 @@ function tick() {
         } else if (!hero.busy) { targetRepath -= dt; if (targetRepath <= 0 || !player.path.length) { targetRepath = 0.25; walkTo(tg.pos.x, tg.pos.z); marker.visible = false; } }
       }
     }
+    // clicked a townsperson: walk up and talk (they wander, so keep re-aiming)
+    const tk = player.talkTo;
+    if (tk && !player.transitioning && player.alive) {
+      if (Math.hypot(tk.pos.x - player.pos.x, tk.pos.z - player.pos.z) <= talkReach(tk)) talkTo(tk);
+      else { targetRepath -= dt; if (targetRepath <= 0 || !player.path.length) { targetRepath = 0.4; walkToNpc(tk); } }
+    }
     const planted = hero.busy && player.target; // plant your feet while swinging at something
-    if (move.lengthSq() > 0) { player.path = []; player.target = null; marker.visible = false; move.normalize(); }
+    if (move.lengthSq() > 0) { player.path = []; player.target = null; player.talkTo = null; marker.visible = false; move.normalize(); }
     else if (player.path.length && player.alive && !planted) {
       const wp = player.path[0];
       tmp.set(wp.x - player.pos.x, 0, wp.z - player.pos.z);
@@ -1063,6 +1272,11 @@ function tick() {
       if (zone.enemies.some((e) => e.gone)) { zone.enemies = zone.enemies.filter((e) => !e.gone || !e.alive); zone.hittables = zone.enemies.filter((e) => e.alive); }
       else zone.hittables = zone.enemies.filter((e) => e.alive);
     }
+    if (zone.npcs?.length) {
+      for (const n of zone.npcs) n.update(dt, npcCtx);
+      zone.hittables = [...(zone.enemies || []).filter((e) => e.alive), ...zone.npcs];
+      if (shopOpen && shopKeeper && Math.hypot(shopKeeper.pos.x - player.pos.x, shopKeeper.pos.z - player.pos.z) > talkReach(shopKeeper) + 1.2) closeShop();
+    }
     updatePotions(dt, t); updateItems(dt, t); updateAltar(dt, t); updateLootLights();
     if (player.alive && player.hp < player.maxHp && t - player.lastHurt > 4) { player.hp = Math.min(player.maxHp, player.hp + dt * 3); renderOrb(); }
     hud.hurt.style.opacity = Math.max(0, (+hud.hurt.style.opacity || 0) - dt * 1.5);
@@ -1095,7 +1309,7 @@ async function start(kind) {
   const z = ZONES[params.get('zone')] ? params.get('zone') : START_ZONE;
   enterZone(z, 'start', { instant: true });
   player.maxHp = maxHpFor(prog.level); player.hp = player.maxHp;
-  renderOrb(); renderXp(); renderQuaff();
+  renderOrb(); renderXp(); renderQuaff(); renderWallet();
   setTimeout(prefetchEnemies, 4000);
   hud.cardTrack.textContent = 'Gingerdread presents';
   hud.cardTitle.textContent = 'The Joy of Giving';
@@ -1111,5 +1325,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { inv, prog, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { get nav() { return nav; }, npcCtx, inv, prog, openShop: () => openShop(zone.npcs?.find((n) => n.def.shop)), closeShop, get npcs() { return zone?.npcs || []; }, addKr, renderShop, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;
