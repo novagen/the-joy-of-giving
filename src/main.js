@@ -3,6 +3,7 @@ import { ZONES, START_ZONE } from './world/index.js';
 import { NavGrid, resolveCollision } from './engine/nav.js';
 import { makeHero, loadHeroes, normalizeHero } from './heroes.js';
 import { mat } from './engine/kit.js';
+import { WEAPONS, RARITY, buildWeapon, makePickup, weaponIcon, Trail, Sparks, PICKUP_LINES } from './weapons.js';
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');
@@ -34,7 +35,8 @@ window.addEventListener('resize', () => {
 // ---------- HUD ----------
 const $ = (id) => document.getElementById(id);
 const hud = { zone: $('zone-name'), tip: $('tooltip'), bubble: $('bubble'), fade: $('fade'), card: $('card'),
-  cardTrack: $('card-track'), cardTitle: $('card-title'), cardSub: $('card-sub'), doorlist: $('doorlist'), swap: $('swap-btn') };
+  cardTrack: $('card-track'), cardTitle: $('card-title'), cardSub: $('card-sub'), doorlist: $('doorlist'), swap: $('swap-btn'),
+  hotbar: $('hotbar'), loot: $('loot'), inv: $('inventory'), invBtn: $('inv-btn') };
 
 // ---------- state ----------
 const built = new Map(); // zone id -> built zone (cached)
@@ -52,6 +54,233 @@ const timer = new THREE.Timer();
 const clock = { get elapsedTime() { return timer.getElapsed(); } };
 let bubbleUntil = 0, nextIdleLine = 12;
 
+// ---------- weapons: inventory, pickups, swings ----------
+// Collected weapons are shared by both heroes and remembered between visits (?fresh forgets them).
+const SAVE_KEY = 'joy.weapons.v1';
+const SIGNATURE = { max: 'fists', kandy: 'whip' };
+const inv = (() => {
+  const def = { owned: [], equipped: {}, dropped: {} };
+  if (new URLSearchParams(location.search).has('fresh')) return def;
+  try { const v = JSON.parse(localStorage.getItem(SAVE_KEY)); if (v && Array.isArray(v.owned)) return { ...def, ...v, owned: v.owned.filter((id) => WEAPONS[id]), dropped: v.dropped || {} }; } catch { /* ignore */ }
+  return def;
+})();
+const saveInv = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(inv)); } catch { /* private mode */ } };
+const slots = () => [SIGNATURE[heroKind], ...inv.owned];
+const trail = new Trail(0xffffff); scene.add(trail.mesh);
+const sparks = new Sparks(); scene.add(sparks.group);
+let swing = null, combo = 0, shake = 0;
+const tipP = new THREE.Vector3(), gripP = new THREE.Vector3();
+
+function equip(id, { quiet = false } = {}) {
+  if (!hero || !slots().includes(id)) return;
+  hero.equip(id, id === 'fists' || id === 'whip' ? null : buildWeapon(id));
+  inv.equipped[heroKind] = id; saveInv();
+  trail.mat.uniforms.color.value.setHex(RARITY[WEAPONS[id].rarity].hex);
+  swing = null; trail.on = false;
+  renderHotbar(); renderInventory();
+  if (!quiet) say(WEAPONS[id].name + '.', 1.6);
+}
+function cycleWeapon(step) { const s = slots(); equip(s[(s.indexOf(hero.weapon) + step + s.length) % s.length]); }
+
+function renderHotbar() {
+  const s = slots();
+  hud.hotbar.innerHTML = s.map((id, i) => {
+    const w = WEAPONS[id], r = RARITY[w.rarity];
+    return `<button class="slot${id === hero.weapon ? ' on' : ''}" data-id="${id}" style="--rc:${r.color}">
+      <img src="${weaponIcon(renderer, id)}" alt=""><b>${i < 9 ? i + 1 : ''}</b>
+      <span class="tip"><em style="color:${r.color}">${w.name}</em><i>${r.label} weapon</i>
+      Damage ${w.dmg[0]}-${w.dmg[1]} · Speed ${w.speed.toFixed(2)} · Reach ${w.reach} m<q>${w.desc}</q></span></button>`;
+  }).join('');
+}
+hud.hotbar.addEventListener('pointerdown', (ev) => { const b = ev.target.closest('.slot'); if (b) { ev.stopPropagation(); equip(b.dataset.id); } });
+
+// Where each weapon lies until someone picks it up: its spot in a zone's def.loot, or wherever
+// it was dropped from the inventory (inv.dropped). Pickup objects move between zone groups.
+const LOOT_HOME = {};
+for (const [zid, d] of Object.entries(ZONES)) for (const l of d.loot || []) LOOT_HOME[l.id] = { zone: zid, x: l.x, z: l.z, snap: true };
+const pickupObjs = new Map();
+function zonePickups(z) {
+  const zid = z.def.id;
+  let grid = null;
+  z.pickups = [];
+  for (const id of Object.keys(WEAPONS)) {
+    const at = inv.dropped[id] || LOOT_HOME[id];
+    if (inv.owned.includes(id) || !at || at.zone !== zid) continue;
+    let x = at.x, zz = at.z;
+    if (at.snap) { // keep it out of furniture
+      grid ||= new NavGrid(z.bounds, z.colliders);
+      const c = grid.nearestFree(...grid.toCell(x, zz)); if (c) ({ x, z: zz } = grid.center(c[0], c[1]));
+    }
+    if (!pickupObjs.has(id)) pickupObjs.set(id, makePickup(id));
+    const p = pickupObjs.get(id);
+    p.position.set(x, 0, zz); p.visible = true; z.group.add(p); z.pickups.push(p);
+  }
+  for (const p of pickupObjs.values()) if (p.parent === z.group && !z.pickups.includes(p)) p.removeFromParent();
+  return z.pickups;
+}
+function collect(p) {
+  const id = p.userData.id;
+  if (inv.owned.includes(id)) return;
+  p.visible = false; p.removeFromParent(); zone.pickups = zone.pickups.filter((o) => o !== p);
+  delete inv.dropped[id];
+  inv.owned.push(id); saveInv();
+  sparks.burst(p.position.clone().setY(0.8), 'confetti', 30);
+  const w = WEAPONS[id], r = RARITY[w.rarity];
+  hud.loot.innerHTML = `<small>You found</small><b style="color:${r.color}">${w.name}</b><i>${r.label} weapon · Damage ${w.dmg[0]}-${w.dmg[1]}</i><q>${w.desc}</q>`;
+  hud.loot.classList.remove('show'); void hud.loot.offsetWidth; hud.loot.classList.add('show');
+  clearTimeout(collect.t); collect.t = setTimeout(() => hud.loot.classList.remove('show'), 4200);
+  equip(id, { quiet: true });
+  const lines = PICKUP_LINES[heroKind] || PICKUP_LINES.max;
+  say(pick(lines[id] || lines.any), 3);
+  renderInventory();
+}
+// put a weapon from the inventory down on the floor in front of the hero
+function dropWeapon(id) {
+  if (!inv.owned.includes(id) || player.transitioning) return;
+  inv.owned = inv.owned.filter((o) => o !== id);
+  const ax = player.pos.x + Math.sin(player.rot) * 1.1, az = player.pos.z + Math.cos(player.rot) * 1.1;
+  const c = nav.nearestFree(...nav.toCell(ax, az)); const at = c ? nav.center(c[0], c[1]) : { x: player.pos.x, z: player.pos.z };
+  inv.dropped[id] = { zone: zone.def.id, x: at.x, z: at.z };
+  for (const k of Object.keys(inv.equipped)) if (inv.equipped[k] === id) delete inv.equipped[k];
+  saveInv();
+  zonePickups(zone);
+  const p = pickupObjs.get(id); if (p) p.userData.armed = false; // don't grab it straight back
+  if (hero.weapon === id) equip(SIGNATURE[heroKind], { quiet: true }); else renderHotbar();
+  say(pick(['Fine. Somebody else can have it.', 'Dropped it. On purpose.', 'Mom can trip over it.']), 2);
+  renderInventory();
+}
+function pickupAt() {
+  const vis = (zone?.pickups || []).filter((p) => p.visible);
+  if (!vis.length) return null;
+  const hits = raycaster.intersectObjects(vis, true);
+  if (!hits.length) return null;
+  let o = hits[0].object; while (o && !o.name.startsWith('pickup:')) o = o.parent;
+  return o;
+}
+
+// ---------- the inventory screen (I) ----------
+// Left: what the hero is holding, plus slots for gear that doesn't exist yet. Right: the bag.
+// Click an item to equip it, drag it to rearrange (the order is the belt order, keys 1-9),
+// right-click it or drag it off the panel to drop it on the floor.
+let invOpen = false, invSel = null;
+const BAG_CELLS = 24;
+function toggleInventory(open = !invOpen) {
+  invOpen = open; hud.inv.classList.toggle('show', invOpen);
+  if (invOpen) { invSel = hero.weapon; renderInventory(); }
+}
+const statRow = (label, v, cmp, fmt = (x) => x) => {
+  const d = cmp == null ? '' : v > cmp ? `<span class="up">+${fmt(+(v - cmp).toFixed(2))}</span>` : v < cmp ? `<span class="down">${fmt(+(v - cmp).toFixed(2))}</span>` : '';
+  return `<tr><td>${label}</td><td>${fmt(v)} ${d}</td></tr>`;
+};
+function itemDetail(id) {
+  if (!id) return '<p class="hint">Hover or click something in the bag.</p>';
+  const w = WEAPONS[id], r = RARITY[w.rarity], cur = id === hero.weapon ? null : WEAPONS[hero.weapon];
+  const avg = (x) => (x.dmg[0] + x.dmg[1]) / 2;
+  return `<h3 style="color:${r.color}">${w.name}</h3><div class="kind">${r.label} weapon${id === SIGNATURE[heroKind] ? ' · signature' : ''}${id === hero.weapon ? ' · equipped' : ''}</div>
+    <table>${statRow('Damage', avg(w), cur && avg(cur), (x) => (x === avg(w) ? `${w.dmg[0]}-${w.dmg[1]}` : x))}${statRow('Speed', w.speed, cur?.speed)}${statRow('Reach', w.reach, cur?.reach, (x) => x + ' m')}${statRow('Arc', w.arc, cur?.arc, (x) => x + '°')}</table>
+    <q>${w.desc}</q>
+    <div class="btns">${id === hero.weapon ? '' : `<button data-act="equip" data-id="${id}">Equip</button>`}${inv.owned.includes(id) ? `<button data-act="drop" data-id="${id}">Drop</button>` : ''}</div>`;
+}
+function renderInventory() {
+  if (!invOpen || !hero) return;
+  const s = slots(), eq = WEAPONS[hero.weapon];
+  const cell = (id, i) => {
+    if (!id) return `<div class="cell" data-i="${i}"></div>`;
+    const r = RARITY[WEAPONS[id].rarity];
+    return `<div class="cell item${id === hero.weapon ? ' on' : ''}${id === invSel ? ' sel' : ''}${id === SIGNATURE[heroKind] ? ' sig' : ''}" data-i="${i}" data-id="${id}" style="--rc:${r.color}">
+      <img src="${weaponIcon(renderer, id)}" alt="" draggable="false">${i < 9 ? `<b>${i + 1}</b>` : ''}</div>`;
+  };
+  hud.inv.querySelector('.doll').innerHTML = `
+    <div class="who">${hero.name}</div>
+    <div class="gear">
+      <div class="gslot hat"><span>Head</span><em>Santa hat (welded on)</em></div>
+      <div class="gslot weapon" style="--rc:${RARITY[eq.rarity].color}"><span>Right fist</span><img src="${weaponIcon(renderer, hero.weapon)}" alt=""><em style="color:${RARITY[eq.rarity].color}">${eq.name}</em></div>
+      <div class="gslot off"><span>Left fist</span><em>${heroKind === 'max' ? 'Reserved for glögg' : 'Reserved for your leash'}</em></div>
+      <div class="gslot body"><span>Body</span><em>Nothing better yet</em></div>
+      <div class="gslot trinket"><span>Trinket</span><em>Nothing yet</em></div>
+    </div>
+    <div class="found">Weapons found: ${inv.owned.length} / ${Object.keys(WEAPONS).length - 2}</div>`;
+  hud.inv.querySelector('.bag').innerHTML = Array.from({ length: Math.max(BAG_CELLS, s.length) }, (_, i) => cell(s[i], i)).join('');
+  hud.inv.querySelector('.detail').innerHTML = itemDetail(invSel);
+}
+{
+  const panel = hud.inv; let drag = null;
+  const cellAt = (x, y) => document.elementsFromPoint(x, y).find((e) => e.classList?.contains('cell'));
+  panel.addEventListener('contextmenu', (ev) => { ev.preventDefault(); const c = ev.target.closest('.cell.item'); if (c) dropWeapon(c.dataset.id); });
+  panel.addEventListener('pointerover', (ev) => { const c = ev.target.closest('.cell.item'); if (c && !drag) panel.querySelector('.detail').innerHTML = itemDetail(c.dataset.id); });
+  panel.addEventListener('pointerout', (ev) => { if (ev.target.closest('.cell.item') && !drag) panel.querySelector('.detail').innerHTML = itemDetail(invSel); });
+  panel.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-act]');
+    if (b) { if (b.dataset.act === 'equip') equip(b.dataset.id); else dropWeapon(b.dataset.id); return; }
+    if (ev.target.closest('.close')) toggleInventory(false);
+  });
+  panel.addEventListener('pointerdown', (ev) => {
+    ev.stopPropagation();
+    const c = ev.target.closest('.cell.item');
+    if (!c || ev.button !== 0) return;
+    drag = { id: c.dataset.id, x: ev.clientX, y: ev.clientY, ghost: null };
+  });
+  window.addEventListener('pointermove', (ev) => {
+    if (!drag) return;
+    if (!drag.ghost && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) {
+      drag.ghost = document.createElement('img'); drag.ghost.className = 'drag-ghost'; drag.ghost.src = weaponIcon(renderer, drag.id); document.body.appendChild(drag.ghost);
+    }
+    if (drag.ghost) { drag.ghost.style.left = ev.clientX + 'px'; drag.ghost.style.top = ev.clientY + 'px'; }
+  });
+  window.addEventListener('pointerup', (ev) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.ghost) { invSel = d.id; equip(d.id); return; } // a plain click equips
+    d.ghost.remove();
+    const target = cellAt(ev.clientX, ev.clientY);
+    if (target && inv.owned.includes(d.id)) { // rearrange (the signature weapon stays in slot 1)
+      const to = Math.max(0, Math.min(inv.owned.length - 1, +target.dataset.i - 1));
+      inv.owned = inv.owned.filter((o) => o !== d.id); inv.owned.splice(to, 0, d.id); saveInv();
+      renderHotbar(); renderInventory();
+    } else if (!panel.contains(document.elementFromPoint(ev.clientX, ev.clientY))) dropWeapon(d.id); // dragged off the panel
+  });
+}
+hud.invBtn.addEventListener('click', () => toggleInventory());
+
+// Space: swing the equipped weapon. Monsters don't exist yet; zone.hittables is where they will plug in.
+function attack() {
+  if (hero.busy) return;
+  const w = WEAPONS[hero.weapon] || WEAPONS.fists;
+  const clip = w.clips[combo++ % w.clips.length];
+  const dur = hero.play(clip, w.speed);
+  swing = { t: 0, dur, w, hit: false };
+}
+function updateSwing(dt) {
+  sparks.update(dt);
+  if (swing) {
+    swing.t += dt;
+    const f = swing.t / swing.dur, w = swing.w;
+    trail.on = hero.weapon !== 'fists' && f > 0.18 && f < 0.62;
+    if (trail.on) { hero.gripWorld(gripP); hero.tipWorld(tipP); trail.push(gripP.lerp(tipP, 0.35), tipP); }
+    if (!swing.hit && f > 0.42) {
+      swing.hit = true;
+      hero.tipWorld(tipP);
+      const dir = new THREE.Vector3(Math.sin(player.rot), 0, Math.cos(player.rot));
+      sparks.burst(tipP, w.fx, w.heavy ? 26 : 14, dir);
+      if (w.heavy) shake = Math.max(shake, 0.12);
+      strike(w, dir);
+    }
+    if (f >= 1) { swing = null; trail.on = false; }
+  }
+  trail.update(dt);
+}
+function strike(w, dir) {
+  const dmg = w.dmg[0] + Math.floor(Math.random() * (w.dmg[1] - w.dmg[0] + 1));
+  const cosArc = Math.cos((w.arc / 2) * Math.PI / 180);
+  for (const h of zone.hittables || []) {
+    const d = new THREE.Vector3(h.pos.x - player.pos.x, 0, h.pos.z - player.pos.z);
+    const dist = d.length();
+    if (dist - (h.radius || 0.4) > w.reach) continue;
+    if (dist > 0.3 && d.normalize().dot(dir) < cosArc) continue;
+    h.onHit?.(dmg, dir, w);
+  }
+}
+
 async function setHero(kind) {
   heroKind = normalizeHero(kind);
   const next = await makeHero(heroKind);
@@ -61,6 +290,8 @@ async function setHero(kind) {
   hero.root.scale.setScalar(1.08); // ~1.95 m body, ~2.2 m with the hat; doors are 2.6
   scene.add(hero.root);
   hud.swap.textContent = `Playing: ${hero.name} (C to swap)`;
+  const want = inv.equipped[heroKind];
+  equip(slots().includes(want) ? want : SIGNATURE[heroKind], { quiet: true });
 }
 
 function getZone(id) {
@@ -78,6 +309,8 @@ function enterZone(id, doorId, { instant = false } = {}) {
   scene.background = new THREE.Color(def.bg ?? 0x000000);
   scene.fog = def.fog ? new THREE.Fog(def.fog[0], def.fog[1], def.fog[2]) : null;
   nav = new NavGrid(zone.bounds, zone.colliders);
+  zonePickups(zone);
+  swing = null; trail.on = false; trail.pts.length = 0;
   const sp = zone.spawns[doorId] || zone.spawns.start || Object.values(zone.spawns)[0];
   player.pos.set(sp.x, 0, sp.z); player.path = []; marker.visible = false;
   const tr = def.track;
@@ -154,8 +387,10 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
   if (!zone || player.transitioning) return;
   mouseDown = true; lastPointer = ev;
   const p = groundPoint(ev);
-  const door = doorAt(ev, p);
-  if (door) walkTo(door.target.x, door.target.z);
+  const item = pickupAt();
+  const door = !item && doorAt(ev, p);
+  if (item) walkTo(item.position.x, item.position.z);
+  else if (door) walkTo(door.target.x, door.target.z);
   else if (p) walkTo(p.x, p.z);
 });
 window.addEventListener('pointerup', (ev) => { if (ev.button === 2) rotating = false; else mouseDown = false; });
@@ -168,8 +403,14 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
   if (rotating) { hud.tip.style.display = 'none'; return; }
   if (!zone) return;
   const p = groundPoint(ev);
-  const door = doorAt(ev, p);
-  if (door) {
+  const item = pickupAt();
+  const door = !item && doorAt(ev, p);
+  if (item) {
+    const w = WEAPONS[item.userData.id], r = RARITY[w.rarity];
+    hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
+    hud.tip.innerHTML = `<span style="color:${r.color}">${w.name}</span><small>${r.label} weapon · click to pick up</small>`;
+    renderer.domElement.style.cursor = 'pointer';
+  } else if (door) {
     hud.tip.style.display = 'block'; hud.tip.style.left = ev.clientX + 'px'; hud.tip.style.top = ev.clientY + 'px';
     hud.tip.innerHTML = `${door.label}${door.sub ? `<small>${door.sub}</small>` : ''}`;
     renderer.domElement.style.cursor = 'pointer';
@@ -182,14 +423,15 @@ window.addEventListener('keydown', (ev) => {
   keys.add(k);
   if (k === 'c' && hero && !ev.repeat) swapHero();
   if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); attack(); }
+  if (hero && !ev.repeat && /^[1-9]$/.test(k)) { const id = slots()[+k - 1]; if (id) equip(id); }
+  if ((k === 'i' || (k === 'escape' && invOpen)) && hero && !ev.repeat) toggleInventory();
+  if (k === 'tab' && hero) { ev.preventDefault(); cycleWeapon(ev.shiftKey ? -1 : 1); }
   if (k === 'm' && !ev.repeat) hud.doorlist.style.display = hud.doorlist.style.display === 'block' ? 'none' : 'block';
 });
 window.addEventListener('keyup', (ev) => keys.delete(ev.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 hud.swap.addEventListener('click', () => swapHero());
 async function swapHero() { await setHero(heroKind === 'max' ? 'kandy' : 'max'); say(pick(hero.lines.enter), 2.5); }
-// no enemies yet: Space just swings at the air (punch / whip crack)
-function attack() { if (hero.busy) return; hero.play(hero.attackClip); }
 
 // ---------- loop ----------
 const tmp = new THREE.Vector3();
@@ -240,11 +482,20 @@ function tick() {
       if (player.pos.x > r.minX && player.pos.x < r.maxX && player.pos.z > r.minZ && player.pos.z < r.maxZ) { useDoor(d); break; }
     }
     for (const u of zone.updaters) u(dt, t, player, camera);
+    for (const p of zone.pickups) {
+      if (!p.visible) continue;
+      p.userData.update(dt, t);
+      const dist = Math.hypot(p.position.x - player.pos.x, p.position.z - player.pos.z);
+      if (p.userData.armed === false) { if (dist > 1.4) p.userData.armed = true; continue; }
+      if (!player.transitioning && dist < 0.85) collect(p);
+    }
+    updateSwing(dt);
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
     camera.position.copy(camTarget).addScaledVector(CAM_OFFSET, zoom);
     camera.lookAt(camTarget);
+    if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 0.8); }
     // bubble
     if (t > bubbleUntil) hud.bubble.style.display = 'none';
     else {
@@ -280,5 +531,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { inv, equip, attack, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;

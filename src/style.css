@@ -46,3 +46,71 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 @media (max-width: 700px) { #help { font-size: 11px; white-space: normal; width: 92%; text-align: center; }
   #card-title { font-size: 34px; } #splash .logo { font-size: 40px; } #splash .game { font-size: 30px; } }
 #splash button:disabled { opacity: .5; cursor: wait; }
+/* weapon hotbar */
+#hotbar { position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
+#hotbar .slot { position: relative; width: 58px; height: 58px; padding: 0; cursor: pointer; border-radius: 6px;
+  background: radial-gradient(circle at 50% 40%, rgba(70,10,10,.85), rgba(15,0,0,.9)); border: 2px solid #4a1010; }
+#hotbar .slot img { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px #000); }
+#hotbar .slot b { position: absolute; top: 1px; left: 4px; font: 700 11px "Trebuchet MS"; color: #ffd9a0; text-shadow: 1px 1px 0 #000; }
+#hotbar .slot:hover { border-color: #a01818; }
+#hotbar .slot.on { border-color: var(--rc); box-shadow: 0 0 10px var(--rc), inset 0 0 10px rgba(255,255,255,.15); }
+#hotbar .slot .tip { display: none; position: absolute; bottom: 68px; left: 50%; transform: translateX(-50%); width: 240px; text-align: left;
+  background: rgba(12,0,0,.94); border: 1px solid #a22; border-radius: 5px; padding: 8px 10px; font: 12px/1.45 "Trebuchet MS"; color: #e8d8c0; }
+#hotbar .slot:hover .tip { display: block; }
+#hotbar .tip em { display: block; font: 900 16px Impact, "Arial Black", sans-serif; font-style: normal; letter-spacing: .5px; }
+#hotbar .tip i { display: block; color: #a99; margin-bottom: 4px; }
+#hotbar .tip q { display: block; margin-top: 5px; font-style: italic; color: #d9b; }
+#loot { position: absolute; top: 22%; left: 50%; transform: translate(-50%, -10px); text-align: center; opacity: 0; transition: opacity .35s, transform .35s;
+  background: rgba(12,0,0,.82); border: 1px solid #a22; border-radius: 8px; padding: 10px 22px 12px; max-width: 420px; }
+#loot.show { opacity: 1; transform: translate(-50%, 0); }
+#loot small { display: block; letter-spacing: 4px; text-transform: uppercase; color: #f77; font-size: 12px; font-weight: 700; }
+#loot b { display: block; font: 900 30px Impact, "Arial Black", sans-serif; letter-spacing: 1px; text-shadow: 0 0 12px rgba(0,0,0,.9), 2px 2px 0 #300; margin: 2px 0; }
+#loot i { display: block; color: #cbb; font-size: 13px; }
+#loot q { display: block; margin-top: 6px; font-style: italic; color: #e9c; font-size: 14px; }
+@media (max-width: 700px) { #hotbar { bottom: 64px; } #hotbar .slot { width: 44px; height: 44px; } }
+/* inventory screen */
+#inv-btn { position: absolute; top: 56px; right: 18px; pointer-events: auto; cursor: pointer; background: #3a0505; color: #ffd9a0;
+  border: 2px solid #a01818; border-radius: 6px; padding: 6px 12px; font: 700 13px "Trebuchet MS", sans-serif; }
+#inv-btn:hover { background: #5a0a0a; }
+#inventory { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(.97); width: min(900px, 96vw); pointer-events: none; opacity: 0;
+  transition: opacity .15s, transform .15s; background: linear-gradient(#1c0505, #0c0101); border: 2px solid #7a1010; border-radius: 10px;
+  box-shadow: 0 10px 40px #000, inset 0 0 40px rgba(120,0,0,.25); color: #e8d8c0; font: 13px "Trebuchet MS", sans-serif; }
+#inventory.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%); }
+#inventory .head { font: 900 26px Impact, "Arial Black", sans-serif; letter-spacing: 1px; color: #ffd9a0; text-shadow: 0 0 8px #900;
+  padding: 10px 16px 8px; border-bottom: 1px solid #5a0a0a; position: relative; }
+#inventory .head small { font: 400 12px "Trebuchet MS"; color: #a88; letter-spacing: 0; margin-left: 10px; text-shadow: none; }
+#inventory .close { position: absolute; right: 10px; top: 10px; background: none; border: 0; color: #f99; font-size: 18px; cursor: pointer; }
+#inventory .cols { display: grid; grid-template-columns: 190px 1fr 220px; gap: 14px; padding: 14px 16px 16px; }
+#inventory .who { font: 900 18px Impact, "Arial Black", sans-serif; color: #ff6a5a; margin-bottom: 8px; }
+#inventory .gear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#inventory .gslot { border: 1px dashed #4a1515; border-radius: 6px; padding: 5px; min-height: 58px; text-align: center; opacity: .55; }
+#inventory .gslot span { display: block; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #c88; }
+#inventory .gslot em { display: block; font-size: 11px; color: #a99; }
+#inventory .gslot.hat { grid-column: 1 / 3; }
+#inventory .gslot.weapon { grid-row: span 2; opacity: 1; border: 2px solid var(--rc); box-shadow: 0 0 10px var(--rc) inset; }
+#inventory .gslot.weapon img { width: 72px; height: 72px; display: block; margin: 4px auto; }
+#inventory .gslot.weapon em { font: 700 12px "Trebuchet MS"; }
+#inventory .found { margin-top: 10px; color: #c9a; font-size: 12px; }
+#inventory .bag { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+#inventory .cell { position: relative; aspect-ratio: 1; border: 1px solid #3a0c0c; border-radius: 5px; background: rgba(0,0,0,.45); }
+#inventory .cell.item { cursor: grab; border: 2px solid color-mix(in srgb, var(--rc) 45%, #3a0c0c); background: radial-gradient(circle at 50% 40%, rgba(70,10,10,.9), rgba(15,0,0,.9)); }
+#inventory .cell.item:hover { border-color: var(--rc); }
+#inventory .cell.on { box-shadow: 0 0 10px var(--rc); border-color: var(--rc); }
+#inventory .cell.on::after { content: "E"; position: absolute; right: 4px; top: 1px; font: 700 10px "Trebuchet MS"; color: var(--rc); }
+#inventory .cell.sig { cursor: pointer; }
+#inventory .cell img { width: 100%; height: 100%; display: block; pointer-events: none; }
+#inventory .cell b { position: absolute; left: 4px; top: 1px; font: 700 11px "Trebuchet MS"; color: #ffd9a0; text-shadow: 1px 1px 0 #000; }
+#inventory .foot { margin-top: 8px; color: #a88; font-size: 11px; }
+#inventory .detail { border-left: 1px solid #4a0a0a; padding-left: 14px; }
+#inventory .detail h3 { margin: 0; font: 900 20px Impact, "Arial Black", sans-serif; letter-spacing: .5px; }
+#inventory .detail .kind { color: #a99; margin-bottom: 8px; }
+#inventory .detail table { border-collapse: collapse; width: 100%; }
+#inventory .detail td { padding: 2px 0; } #inventory .detail td:first-child { color: #c88; width: 70px; }
+#inventory .detail .up { color: #6f6; font-weight: 700; } #inventory .detail .down { color: #f66; font-weight: 700; }
+#inventory .detail q { display: block; margin: 10px 0; font-style: italic; color: #d9b; }
+#inventory .detail .hint { color: #977; font-style: italic; }
+#inventory .detail .btns { display: flex; gap: 8px; }
+#inventory .detail button { cursor: pointer; background: #3a0505; color: #ffd9a0; border: 1px solid #a01818; border-radius: 5px; padding: 5px 12px; font: 700 13px "Trebuchet MS"; }
+#inventory .detail button:hover { background: #5a0a0a; }
+.drag-ghost { position: fixed; width: 64px; height: 64px; transform: translate(-50%, -50%); pointer-events: none; z-index: 20; filter: drop-shadow(0 4px 6px #000); }
+@media (max-width: 760px) { #inventory .cols { grid-template-columns: 1fr; } #inventory .detail { border: 0; padding: 0; } }
