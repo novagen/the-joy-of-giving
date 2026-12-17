@@ -42,11 +42,12 @@ export const ENEMY_TYPES = {
     remap: { [Z.skinChubby]: '#e0a090', [Z.shorts]: '#a01010', [Z.tee]: '#e0d0b0' },
     lines: ['RECEIPT? WHAT RECEIPT?', 'I was here FIRST.', 'Sixty percent off YOUR TEETH.'],
   },
+  // The four bosses of tracks 2-5 are modelled in Blender on the heroes' rig and painted by Gemini
+  // (tools/bosses/cloud), so they share the human animation clips.
   mallsanta: {
-    name: 'Mall Santa', model: 'orc', family: 'big', h: 2.5, hp: 75, dmg: [5, 9], walk: 0.9, run: 2.3, reach: 1.15, rate: 1.6, radius: 0.6, fx: 'blood',
-    paint: { Orc_Main: 0xf0b8a0, Orc_Secondary: 0xc0141c, Belt: 0x141414, Orc_Hair: 0xf6f0e8, Gold: 0xffd040, Wood: 0x5a3a1a },
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.15, -h.size.z * 0.05)), h.size.x * 0.36); k.beard(h.chin, h.size.x * 0.3); },
-    lines: ['HO. HO. HOLD STILL.', 'Sit on my lap. SIT.', "You're on the list. The OTHER list."],
+    name: 'Mall Santa', model: 'boss_mallsanta', family: 'human', h: 2.5, hp: 75, dmg: [5, 9], walk: 0.9, run: 2.3, reach: 1.15, rate: 1.6, radius: 0.6, fx: 'blood',
+    anims: { attack: ['Punch_Jab', 'Punch_Cross', 'Melee_Hook'] }, walkAnim: 0.85,
+    lines: ['HO. HO. HOLD STILL.', 'Sit on my lap. SIT.', "You're on the list. The OTHER list.", "WHAT'S UNDER THE TREE? A BOXING GLOVE FROM FUCKING ME!", 'Everyone gets a punch in the face!'],
   },
   // ---------- 3: Baste the Beast (the kitchen) ----------
   turkey: {
@@ -63,9 +64,9 @@ export const ENEMY_TYPES = {
     paint: { Pink_Main: 0xe88a8a, Pink_Secondary: 0xfff0e0 }, runAnim: 1.5, lines: ['*wobbles aggressively*'],
   },
   beast: {
-    name: 'THE BEAST', model: 'chicken', family: 'blob', h: 2.3, hp: 90, dmg: [5, 9], walk: 0.8, run: 2.4, reach: 1.0, rate: 1.5, radius: 0.9, fx: 'crumbs',
-    paint: { Chicken_Main: 0xb85a18, Chicken_Red: 0x6a1a08, Beak: 0xe0a020 }, runAnim: 1.3,
-    lines: ['BASTE ME.', 'PREHEAT. THE OVEN. NOW!', 'Three hundred and fifty degrees of HATE.'],
+    name: 'THE BEAST', model: 'boss_beast', family: 'human', h: 2.3, hp: 90, dmg: [5, 9], walk: 0.8, run: 2.4, reach: 1.0, rate: 1.5, radius: 0.75, fx: 'crumbs',
+    anims: { attack: ['Punch_Cross', 'Melee_Hook'] }, walkAnim: 0.8, runAnim: 0.9,
+    lines: ['BASTE ME.', 'PREHEAT. THE OVEN. NOW!', 'KNEEL TO THE HAM.', 'IT IS MOIST AS THE GRAVE!', 'IT IS DONE WHEN I SAY!', 'The ham alone walks out alive.'],
   },
   // ---------- 4: Merry or Else (the bakery) ----------
   gingerninja: {
@@ -83,9 +84,9 @@ export const ENEMY_TYPES = {
     paint: { MushroomKing_Main: 0xe01870, MushroomKing_Secondary: 0xfff0d8 }, runAnim: 1.6, lines: ['*sticky squelching*'],
   },
   muffinking: {
-    name: 'The Muffin King', model: 'mushroomking', family: 'big', h: 2.4, hp: 95, dmg: [6, 10], walk: 0.8, run: 2.2, reach: 1.1, rate: 1.6, radius: 0.65, fx: 'crumbs',
-    paint: { MushroomKing_Main: 0x7a4020, MushroomKing_Secondary: 0xf0d0a0, Orc_Main: 0xf0d0a0 },
-    lines: ['Gingerbread men have RISEN.', 'You are what you eat. And I eat YOU.'],
+    name: 'The Muffin King', model: 'boss_muffinking', family: 'human', h: 2.5, hp: 95, dmg: [6, 10], walk: 0.8, run: 2.2, reach: 1.1, rate: 1.6, radius: 0.65, fx: 'crumbs',
+    anims: { attack: ['Punch_Jab', 'Punch_Cross', 'Melee_Hook'] },
+    lines: ['Gingerbread men have RISEN.', 'You will be merry. MERRY!', 'Merry. Or. ELSE.', 'Put on the sweater. Now smile. WIDER!', 'I ate the star. It BURNS.'],
   },
   // ---------- 5: Mrs Claus - Queen of the Night (the dungeon) ----------
   naughtyelf: {
@@ -105,10 +106,9 @@ export const ENEMY_TYPES = {
     lines: ['MMMPH!', 'MMMMPH MMPH!!'],
   },
   dungeonmaster: {
-    name: 'The Head Elf', model: 'orc_m', family: 'human', h: 2.15, hp: 110, dmg: [7, 11], walk: 0.9, run: 2.6, reach: 1.0, rate: 1.4, radius: 0.55, fx: 'blood',
-    tint: 0x9aa0b0, anims: { attack: ['Melee_Hook', 'Punch_Cross', 'Sword_Attack'] },
-    props: (g, k) => { const h = k.head(); k.ball(h.front.clone().add(new V(0, -h.size.y * 0.2, -h.size.z * 0.04)), h.size.x * 0.12, 0xd0101a, { strap: h.size.x * 0.45 }); k.collar(k.boneWorld(/neck/i), h.size.x * 0.4, { spikes: 12 }); },
-    lines: ["Mrs Claus says you've been NAUGHTY.", 'MMPH! *spits out gag* Get over here.'],
+    name: 'Mrs Claus', model: 'boss_dungeonmaster', family: 'human', h: 2.15, hp: 110, dmg: [7, 11], walk: 0.9, run: 2.6, reach: 1.2, rate: 1.4, radius: 0.5, fx: 'glitter',
+    anims: { attack: ['Sword_Attack', 'Sword_Regular_A', 'Melee_Hook'] },
+    lines: ['Welcome to the North Pole, little shits.', 'Santa makes the toys. I make the RULES.', 'WHO\'S BEEN NAUGHTY?! EVERYBODY!', 'Get down before my fucking throne!', 'Santa checks his list twice. I check your browser history.'],
   },
   // ---------- 6: Jingle Bells, Death Awaits (beneath the floor) ----------
   halfelf: {

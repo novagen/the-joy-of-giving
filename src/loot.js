@@ -119,7 +119,7 @@ export const TROPHIES = {
   mallsanta: { name: "Mall Santa's Naughty List", icon: '📜', boss: 'Mall Santa', desc: 'Your name is on it. So is your mom. Underlined twice.' },
   beast: { name: "The Beast's Wishbone", icon: '🦴', boss: 'THE BEAST', desc: 'Make a wish. Wish for antacids.' },
   muffinking: { name: "The Muffin King's Crown", icon: '👑', boss: 'The Muffin King', desc: 'Made of muffin tops. Still warm. Still moist. Sorry.' },
-  dungeonmaster: { name: "The Head Elf's Golden Leash", icon: '🔗', boss: "Mrs Claus' Head Elf", desc: 'Mrs Claus wants it back. She can come and ask nicely. On her knees.' },
+  dungeonmaster: { name: "Mrs Claus' Tinsel Whip", icon: '🎀', boss: 'Mrs Claus', desc: 'Still warm. Still sticky. Do not ask what the tinsel is stuck with.' },
   futureghost: { name: 'Your Own Tombstone, Pocket Size', icon: '🪦', boss: 'Ghost of Christmas Yet To Come', desc: 'Date of death: tomorrow. Cause: glögg.' },
   jenkins: { name: "Jenkins' Golden Bedpan", icon: '🏆', boss: 'Old Man Jenkins', desc: 'Polished to a shine. Do not look inside. You looked inside.' },
   rudolph: { name: "Rudolph's Nose", icon: '🔴', boss: 'Rudolph', desc: 'Still glowing. Still sniffling. Still warm.' },
