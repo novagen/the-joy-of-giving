@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ZoneKit, mat, glow, xmasTree, snowman, lamppost, car, figure, present, candle } from '../../engine/kit.js';
-import { snowTex, asphaltTex, brickTex, gingerTex, plainTex, stoneTex, signTex } from '../../engine/textures.js';
+import { snowTex, asphaltTex, brickTex, gingerTex, plainTex, stoneTex, signTex, pavingTex } from '../../engine/textures.js';
 
 // HUB: the home town. A little snowed-in town around a square with a giant tree.
 // Every enterable building leads to an album track. Mom's house is down the lane.
@@ -20,10 +20,12 @@ export const street = {
     const k = new ZoneKit(this);
     const b = this.bounds;
     k.floor(snowTex(), b.minX - 14, b.maxX + 14, b.minZ - 14, b.maxZ + 14);
-    // main road from the mall's doors east out of town, the lane south to mom's, the square on top.
-    // Every enterable door gets a walkway that meets it head on (see path() below).
-    const road = k.floor(asphaltTex(), -18, b.maxX + 14, -1, 4); road.position.y = 0.01; road.material.map.repeat.set(16, 1);
-    const lane = k.floor(plainTex('#3a3c44', 0.15, [1, 6]), -2.6, 2.6, 4, b.maxZ + 14); lane.position.y = 0.012;
+    // The only car road comes in from the east and stops at the square. Everything people walk
+    // on is paving: the mall forecourt, the footpath south to mom's, and a walkway that meets
+    // every enterable door head on (see path() below).
+    const road = k.floor(asphaltTex(), 11, b.maxX + 14, -1, 4); road.position.y = 0.01; road.material.map.repeat.set(9, 1);
+    path(k, -18, -11, -2.5, 5.5, '#7a7066'); // mall forecourt
+    path(k, -2.6, 2.6, 8, b.maxZ + 14); // footpath down the lane
     const sq = k.floor(stoneTex('#6a6268'), -11, 11, -12, 8); sq.position.y = 0.02; sq.material.map.repeat.set(5, 5); // reaches the church steps
     path(k, -15.2, -11, -14, -10.5); // alley from the square to the annex door
     path(k, 11, 16, -7.2, -4.8); // square to the bakery door
@@ -196,9 +198,9 @@ function building(k, { x, z, side, w, depth, h, wallMat, roofColor = 0x3a2a2a, r
   return g;
 }
 
-// a trodden walkway in the snow, between the given x/z ranges
-function path(k, minX, maxX, minZ, maxZ) {
-  const m = k.floor(plainTex('#3a3c44', 0.15), minX, maxX, minZ, maxZ); m.position.y = 0.015;
+// a paved footpath with snow in the joints, between the given x/z ranges
+function path(k, minX, maxX, minZ, maxZ, color = '#6e6a70') {
+  const m = k.floor(pavingTex(color), minX, maxX, minZ, maxZ); m.position.y = 0.015;
   return m;
 }
 

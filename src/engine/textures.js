@@ -199,6 +199,19 @@ export function stoneTex(base = '#3a3436') {
   }, { repeat: [4, 4] });
 }
 
+// Footpath paving: square slabs with snow packed into the joints (4 x 4 slabs per tile).
+export function pavingTex(base = '#6e6a70') {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = '#aab2c0'; g.fillRect(0, 0, w, h); // dirty snow in the joints
+    for (let y = 0, r = 0; y < h; y += 128, r++) for (let x = -(r % 2) * 64; x < w; x += 128) {
+      g.fillStyle = shade(base, rr(-12, 12)); g.fillRect(x + 3, y + 3, 122, 122);
+    }
+    g.fillStyle = 'rgba(230,236,246,.55)'; // slush and footprints
+    for (let i = 0; i < 24; i++) { g.beginPath(); g.ellipse(rand() * w, rand() * h, rr(6, 10), rr(12, 18), rr(0, 3), 0, 7); g.fill(); }
+    noise(g, w, h, 6000, 0.1);
+  }, { repeat: [4, 4] });
+}
+
 export function iceTex() {
   return canvasTex(512, 512, (g, w, h) => {
     g.fillStyle = '#a8d4ec'; g.fillRect(0, 0, w, h);
