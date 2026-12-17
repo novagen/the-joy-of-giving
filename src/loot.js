@@ -79,12 +79,12 @@ export const ITEMS = {
   dentures: { name: 'Dentures (Still Chewing)', kind: 'junk', icon: '😬', zones: ['retirement'], desc: 'They will not stop. They will never stop.' },
   bingocard: { name: 'Losing Bingo Card', kind: 'junk', icon: '🎱', zones: ['retirement'], desc: 'One number off. A woman was stabbed over this.' },
   pad: { name: 'Incontinence Pad (Unused, Thank God)', kind: 'junk', icon: '🩹', zones: ['retirement'], desc: 'Unused. You checked. Why did you check?' },
-  peas: { name: 'Bag of Frozen Peas', kind: 'junk', icon: '🫛', zones: ['hoarfrost'], desc: 'For the swelling. All of the swelling.' },
-  yellowsnow: { name: 'Yellow Snow Cone', kind: 'junk', icon: '🍧', zones: ['hoarfrost'], desc: 'Lemon flavour. It is not lemon flavour.' },
-  wafer: { name: 'Bitten Communion Wafer', kind: 'junk', icon: '⚪', zones: ['church'], desc: 'Body of Christ, with a bite mark. Sorry, Jesus.' },
-  crosskey: { name: 'Upside-Down Crucifix Keyring', kind: 'junk', icon: '✝️', zones: ['church'], desc: 'Hail Santa. Opens nothing.' },
+  peas: { name: 'Bag of Frozen Peas', kind: 'junk', icon: '🫛', zones: ['hoarfrost', 'freezer'], desc: 'For the swelling. All of the swelling.' },
+  yellowsnow: { name: 'Yellow Snow Cone', kind: 'junk', icon: '🍧', zones: ['hoarfrost', 'freezer'], desc: 'Lemon flavour. It is not lemon flavour.' },
+  wafer: { name: 'Bitten Communion Wafer', kind: 'junk', icon: '⚪', zones: ['church', 'crypt'], desc: 'Body of Christ, with a bite mark. Sorry, Jesus.' },
+  crosskey: { name: 'Upside-Down Crucifix Keyring', kind: 'junk', icon: '✝️', zones: ['church', 'crypt'], desc: 'Hail Santa. Opens nothing.' },
   krampushorn: { name: "Krampus' Left Horn", kind: 'junk', rarity: 'rare', icon: '🐐', zones: ['nowhere'], desc: 'Proof. Nobody will believe you anyway.' },
-  hymnal: { name: 'Hymn Book, Pages Stuck Together', kind: 'junk', icon: '📕', zones: ['church'], desc: 'Stuck on "O Come All Ye Faithful". Of course it is.' },
+  hymnal: { name: 'Hymn Book, Pages Stuck Together', kind: 'junk', icon: '📕', zones: ['church', 'crypt'], desc: 'Stuck on "O Come All Ye Faithful". Of course it is.' },
 };
 for (const [id, it] of Object.entries(ITEMS)) { it.id = id; it.rarity ||= 'junk'; it.model ||= 'gift'; }
 
@@ -180,8 +180,8 @@ export function makeItemDrop(id) {
   }
   const ring = new THREE.Mesh(ip.ring, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.02; g.add(ring);
-  if (it.rarity !== 'junk') { const l = new THREE.PointLight(col, 1.6, 2.5, 1.5); l.position.y = 0.6; g.add(l); }
   const ph = Math.random() * 6;
-  g.userData = { id, update(dt, t) { mugObj?.userData.update(dt, t); body.position.y = 0.05 + Math.sin(t * 2.5 + ph) * 0.03; body.rotation.y += dt * 0.8; ring.material.opacity = 0.4 + 0.2 * Math.sin(t * 3 + ph); } };
+  // its glow comes from main.js's fixed pool of loot lights (never add a light at runtime: every material recompiles)
+  g.userData = { id, glow: it.rarity !== 'junk' ? { color: col, power: 1.6, dist: 2.5, y: 0.6 } : null, update(dt, t) { mugObj?.userData.update(dt, t); body.position.y = 0.05 + Math.sin(t * 2.5 + ph) * 0.03; body.rotation.y += dt * 0.8; ring.material.opacity = 0.4 + 0.2 * Math.sin(t * 3 + ph); } };
   return g;
 }

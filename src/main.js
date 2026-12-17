@@ -450,6 +450,8 @@ async function populate(z) {
 }
 // warm the model cache for every zone while the player is busy walking about
 async function prefetchEnemies() {
+  // the weapons' inventory icons first (cheap), so the first pickup of each doesn't stall on shader compiles and a GPU read-back
+  for (const id of Object.keys(WEAPONS)) { weaponIcon(renderer, id); await wait(60); }
   for (const d of Object.values(ZONES)) for (const id of zoneEnemyTypes(d)) { await loadEnemyType(id).catch(() => {}); await wait(150); }
 }
 
@@ -595,6 +597,25 @@ function collectTrophy(it) {
   banner(`Boss trophy ${n} / ${all}`, it.name, n >= all ? 'You have them all. Take them to the altar on the town square. Something is waiting.' : it.desc, '#ff8a2a');
   setTimeout(() => say(n >= all ? pick(['That\'s all of them. Time to ruin Christmas properly.', 'Town square. Altar. Let\'s summon something stupid.']) : pick(['Ooh, a souvenir.', 'Going on the mantelpiece.', 'Another one for the altar.']), 2.6), 700);
   renderInventory();
+}
+// Weapons and good items on the floor glow with a light. Those lights are a fixed pool that stays in
+// the scene and moves to the nearest loot: adding or removing a light makes three.js recompile
+// every material in view, which is the hitch you'd get on every drop and every pickup.
+const lootLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 4, 1.5); scene.add(l); return l; });
+const _lootList = [];
+function updateLootLights() {
+  _lootList.length = 0;
+  for (const g of zone.pickups || []) if (g.visible && g.parent && g.userData.glow) _lootList.push(g);
+  for (const g of zone.items || []) if (g.parent && g.userData.glow) _lootList.push(g);
+  const d2 = (g) => (g.position.x - player.pos.x) ** 2 + (g.position.z - player.pos.z) ** 2;
+  _lootList.sort((a, b) => d2(a) - d2(b));
+  lootLights.forEach((l, i) => {
+    const g = _lootList[i];
+    if (!g || d2(g) > 400) { l.intensity = 0; return; }
+    const o = g.userData.glow;
+    l.color.setHex(o.color); l.intensity = o.power; l.distance = o.dist;
+    l.position.set(g.position.x, o.y, g.position.z);
+  });
 }
 function updateItems(dt, t) {
   if (!zone.items?.length) return;
@@ -782,6 +803,60 @@ function enterZone(id, doorId, { instant = false } = {}) {
   hud.doorlist.innerHTML = '<b>Ways out of here</b><br>' + zone.doors.map((d) => `${d.label}${d.sub ? ` <i style="opacity:.7">(${d.sub})</i>` : ''}`).join('<br>');
   snapCamera();
   if (!instant) say(pick(hero.lines.enter), 3);
+  warmShaders();
+}
+
+// Compile every shader this zone may need up front (lying weapons, every kind of item drop, the
+// weapon in a fist), so a drop or a pickup never stalls the game the first time it is seen.
+let dropSamples = null;
+function warmShaders() {
+  if (!dropSamples) {
+    dropSamples = new THREE.Group(); dropSamples.position.y = -50;
+    const seen = new Set();
+    for (const id of Object.keys(ITEMS)) { const m = ITEMS[id].model || 'present'; if (!seen.has(m)) { seen.add(m); dropSamples.add(makeItemDrop(id)); } }
+    for (const id of Object.keys(WEAPONS)) if (id !== 'fists' && id !== 'whip') dropSamples.add(buildWeapon(id));
+    dropSamples.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  }
+  scene.add(dropSamples);
+  const done = () => dropSamples.removeFromParent();
+  (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(done, done);
+}
+
+// ---------- automap for dungeon zones: what you've seen, turned with the camera ----------
+const mini = document.createElement('canvas'); mini.id = 'minimap'; mini.width = mini.height = 200;
+document.getElementById('hud').appendChild(mini);
+const miniG = mini.getContext('2d');
+let miniT = 0;
+function updateMinimap(dt) {
+  const L = zone?.layout;
+  mini.style.display = L ? 'block' : 'none';
+  if (!L || (miniT -= dt) > 0) return;
+  miniT = 0.12;
+  const seen = (zone.seen ||= new Uint8Array(L.W * L.H));
+  const [pi, pj] = L.toCell(player.pos.x, player.pos.z), R = 4;
+  for (let j = pj - R; j <= pj + R; j++) for (let i = pi - R; i <= pi + R; i++) if (i >= 0 && j >= 0 && i < L.W && j < L.H && (i - pi) ** 2 + (j - pj) ** 2 <= R * R + 1) seen[j * L.W + i] = 1;
+  const g = miniG, c = L.cell;
+  g.clearRect(0, 0, 200, 200);
+  g.save(); g.translate(100, 100); g.rotate(camYaw); g.scale(2.6, 2.6); g.translate(-player.pos.x, -player.pos.z);
+  for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) {
+    if (!seen[j * L.W + i]) continue;
+    const ch = L.get(i, j); if (ch === ' ') continue;
+    g.fillStyle = L.isWall(ch) ? 'rgba(220,190,150,.9)' : L.isDoor(ch) ? '#ff3020' : 'rgba(90,60,50,.55)';
+    const x = L.x(i) - c / 2, z = L.z(j) - c / 2;
+    if (L.isWall(ch)) g.fillRect(x + c * 0.25, z + c * 0.25, c * 0.5, c * 0.5); else g.fillRect(x, z, c, c);
+    if (L.isWall(ch)) { // join walls to their neighbours so they read as lines
+      if (L.isWall(L.get(i + 1, j)) || L.isDoor(L.get(i + 1, j))) g.fillRect(x + c * 0.5, z + c * 0.25, c, c * 0.5);
+      if (L.isWall(L.get(i, j + 1)) || L.isDoor(L.get(i, j + 1))) g.fillRect(x + c * 0.25, z + c * 0.5, c * 0.5, c);
+    }
+  }
+  g.fillStyle = '#ff2a20';
+  for (const e of zone.enemies || []) { // monsters close by, in places you've seen
+    const [ei, ej] = L.toCell(e.pos.x, e.pos.z);
+    if (!e.alive || !seen[ej * L.W + ei] || Math.hypot(e.pos.x - player.pos.x, e.pos.z - player.pos.z) > 14) continue;
+    g.beginPath(); g.arc(e.pos.x, e.pos.z, e.champion ? 1.2 : 0.6, 0, 7); g.fill();
+  }
+  g.restore();
+  g.fillStyle = '#7fd0ff'; g.beginPath(); g.arc(100, 100, 3.5, 0, 7); g.fill();
 }
 
 function snapCamera() {
@@ -988,10 +1063,10 @@ function tick() {
       if (zone.enemies.some((e) => e.gone)) { zone.enemies = zone.enemies.filter((e) => !e.gone || !e.alive); zone.hittables = zone.enemies.filter((e) => e.alive); }
       else zone.hittables = zone.enemies.filter((e) => e.alive);
     }
-    updatePotions(dt, t); updateItems(dt, t); updateAltar(dt, t);
+    updatePotions(dt, t); updateItems(dt, t); updateAltar(dt, t); updateLootLights();
     if (player.alive && player.hp < player.maxHp && t - player.lastHurt > 4) { player.hp = Math.min(player.maxHp, player.hp + dt * 3); renderOrb(); }
     hud.hurt.style.opacity = Math.max(0, (+hud.hurt.style.opacity || 0) - dt * 1.5);
-    updateFoe(); updateNums(dt);
+    updateFoe(); updateNums(dt); updateMinimap(dt);
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
