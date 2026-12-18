@@ -1,0 +1,54 @@
+{
+  "mallsanta": {
+    "name": "MallSanta",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "Mall Santa, Back From Break: a sweaty, sagging, half-drunk shopping-mall Santa in his fifties, the boss of the mall level. Pale pink skin with a ruddy, broken-veined drinker's nose and cheeks, grey stubble, bloodshot eyes, a bald head under a cheap red Santa hat with grubby white fur trim and pompom. A cheap fake white beard on an elastic band, yanked down under his chin. An open, too-small, cheap red polyester Santa jacket with grubby white fluffy trim, stained with glögg and mustard, a crooked name badge on the chest that says HI I'M SANTA. His huge hairy beer gut and moobs hang out of the open jacket: pale, blotchy, hairy, with a crude blue tattoo of the word NAUGHTY across the belly and a glögg stain. Saggy red Santa trousers under the gut, a wide cracked black belt with a big gold buckle, a builder's crack showing at the back. Big red leather boxing gloves with white cuffs and laces. Scuffed black boots. A green glögg bottle sticking out of the back pocket. Crude, filthy, gross, comedic.",
+    "views": {
+      "back": "From behind we see the bald head, the back of the hat, the jacket's back and the builder's crack above the trousers, with the bottle in the back pocket.",
+      "head_front": "Bloodshot eyes, ruddy drunk nose, grey stubble, the fake beard pulled down under the chin.",
+      "right": "Seen from his right side the NAUGHTY tattoo is NOT visible (it is only on the front centre of the belly): paint plain hairy pale belly skin on this side, no lettering.",
+      "left": "Seen from his left side the NAUGHTY tattoo is NOT visible (it is only on the front centre of the belly): paint plain hairy pale belly skin on this side, no lettering."
+    }
+  },
+  "beast": {
+    "name": "TheBeast",
+    "gender": "male",
+    "headz": 1.3,
+    "headcz": 1.5,
+    "scale": 2.2,
+    "character": "THE BEAST (Basted): a giant, monstrous, walking glazed Christmas ham, the boss of the kitchen level. Its whole body is a huge glistening ham: sticky caramelised honey-mustard glaze in deep amber and burnt brown, the skin scored in a diamond grid with a clove pushed into every crossing, a pale fatty rind round its bottom edge, glaze dripping down. Trussed with greasy butcher's twine. Two pineapple rings with glacé cherries stuck on its chest like nipples. Its face is on the upper front of the ham: two glowing furious yellow eyes under brows made of burnt cloves, an angry snarl stretched round a red apple stuffed in its mouth. The white shank bone sticks out of the top of the ham in a frilly white paper ham frill. A steel meat thermometer is stabbed into its right flank. Raw pink meaty arms and thick legs like ham hocks with dark cloven pig trotters for feet, its hands in quilted green floral oven mitts with burn marks. Greasy, glistening, gross, comedic, 'Kneel to the ham, I am its priest'.",
+    "views": {
+      "head_front": "Paint the snarling ham face: furious glowing yellow eyes, the apple jammed in the mouth, glaze dripping.",
+      "back": "From behind: the scored, clove-studded glazed ham, the twine, the frill on the bone."
+    }
+  },
+  "muffinking": {
+    "name": "MuffinKing",
+    "gender": "male",
+    "headz": 1.6,
+    "headcz": 1.95,
+    "scale": 2.4,
+    "bodycz": 1.1,
+    "character": "The Muffin King, boss of the bakery level: a hulking evil gingerbread man, baked dark golden brown with a crisp, slightly burnt, crumbly cookie surface with cracks and sugar crystals. Bright white piped royal icing: squiggly icing cuffs on the wrists and ankles, furious icing eyebrows, and a wide snarling mouth crammed with sharp iced fangs. Glowing red-hot candy eyes. Three gumdrop buttons down his chest (red, green, red), sugar-coated. A star from the top of a Christmas tree burns in a crack in his belly, glowing golden light through the broken cookie. A wreath of dark green holly with red berries and rusty barbed wire round his neck. A string of coloured Christmas fairy lights stapled and wired straight into his spine down his back, bulbs glowing red, green, blue, yellow. On his head, as a crown, a giant chocolate-chip muffin in a red paper cup with a little gold crown stuck in its top. Deranged, menacing and festive: 'Merry or else'.",
+    "views": {
+      "head_front": "Paint the face: furious white icing eyebrows, glowing red candy eyes, the snarl full of iced fangs, cookie cracks.",
+      "back": "From behind: the fairy lights stapled down his spine with wires, glowing bulbs, the cookie back, the muffin crown."
+    }
+  },
+  "dungeonmaster": {
+    "name": "MrsClaus",
+    "gender": "female",
+    "headz": 1.5,
+    "headcz": 1.64,
+    "scale": 2.2,
+    "bodycz": 0.95,
+    "character": "Mrs Claus, Queen of the Night, boss of the dungeon level: a stern, sinister, glamorous grandmother in her sixties who rules the cellar under Santa's workshop with an iron fist. Silver-white hair in a tight bun, little round gold granny glasses, heavy dark eye make-up with cruel arched brows, blood-red lipstick, a smug sneer. A red Santa hat with white fur trim. A black leather collar studded with silver spikes and a silver ring. A glossy black leather corset top with red lacing and white fur trim. A shiny red latex knee-length pencil skirt, under a scuffed black leather butcher's apron with 'NAUGHTY' embroidered in red and a little candy cane. A red belt hung with small gold jingle bells. Long black leather opera gloves. Glossy black patent-leather thigh-high boots with red stiletto heels. In her right hand a flogger made of red and gold Christmas tinsel with a black leather grip. Theatrical, menacing villain, comedic.",
+    "views": {
+      "head_front": "Paint the face: granny glasses, cruel arched brows, heavy dark eye make-up, blood-red lipstick, a smug sneer, silver hair.",
+      "back": "From behind: the silver hair bun, the corset's red criss-cross lacing down the back, the apron strings tied in a bow, the red skirt and the boots."
+    }
+  }
+}

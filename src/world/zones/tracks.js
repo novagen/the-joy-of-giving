@@ -224,7 +224,7 @@ export const dungeon = dungeonZone({
   id: 'dungeon', name: "Mrs Claus' Dungeon", track: { n: 5, title: 'Mrs Claus - Queen of the Night' },
   map: MAPS.dungeon, lootId: 'paddle',
   walls: { '#': {}, '|': {}, k: {} },
-  monsters: [['naughtyelf', 5], ['naughtyelf_f', 5], ['gimp', 5]], champion: { type: 'dungeonmaster', name: "Mrs Claus' Head Elf" },
+  monsters: [['naughtyelf', 5], ['naughtyelf_f', 5], ['gimp', 5]], champion: { type: 'dungeonmaster', name: 'Mrs Claus, Queen of the Night' },
   tagline: 'Santa makes the toys. I make the RULES.',
   bg: 0x030001, fog: [0x100003, 30, 60],
   doors: {
