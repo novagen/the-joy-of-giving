@@ -9,7 +9,10 @@ from PIL import Image, ImageChops
 
 WORK, BOSS = sys.argv[1], sys.argv[2]
 ONLY = sys.argv[3:]
-CFG = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bosses.json')))[BOSS]
+# CHAR_CFG: another character sheet (tools/townsfolk uses this script with townsfolk.json)
+CFG_PATH = os.environ.get('CHAR_CFG') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bosses.json')
+CFG = json.load(open(CFG_PATH))[BOSS]
+ROLE = CFG.get('role', 'game boss')
 MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3-pro-image')
 KEY = os.environ['GEMINI_API_KEY']
 if not KEY.startswith(('AQ.', 'AIza')): KEY = 'AQ.' + KEY  # the project's key is stored without its prefix
@@ -34,11 +37,11 @@ RULES = (
     'grain, skin pores and body hair, stains). Render it as flat albedo: even, shadowless, diffuse lighting, no cast '
     'shadows, no specular highlights, no rim light, no black outlines, not pixel art.')
 
-FIRST = ('You are texturing a 3D game boss for an adults-only, crude, over-the-top Christmas death-metal brawler. '
+FIRST = ('You are texturing a 3D {role} for an adults-only, crude, over-the-top Christmas death-metal brawler. '
          'The image is an untextured render of the 3D model (flat region colours hint at the materials) in a T-pose, '
          'orthographic camera, seen from {view}. Repaint it as the fully textured character. ' + RULES +
          ' The character: {char} {extra}')
-REST = ('You are texturing a 3D game boss for an adults-only, crude, over-the-top Christmas death-metal brawler. '
+REST = ('You are texturing a 3D {role} for an adults-only, crude, over-the-top Christmas death-metal brawler. '
         'Image 1 is the finished textured front view of this character: match its design, colours, materials and '
         'painted details exactly. Image 2 is an untextured render of the same 3D model in a T-pose, orthographic camera, '
         'seen from {view}. Repaint image 2 as the fully textured character. ' + RULES +
@@ -62,7 +65,7 @@ def paint(view):
     if view != 'front':
         parts.append({'inline_data': {'mime_type': 'image/png', 'data': b64(os.path.join(WORK, 'paint_front.png'))}})
     parts += [{'inline_data': {'mime_type': 'image/png', 'data': b64(src)}},
-              {'text': (REST if view != 'front' else FIRST).format(view=VIEW_TEXT[view], char=CFG['character'], extra=extra)}]
+              {'text': (REST if view != 'front' else FIRST).format(view=VIEW_TEXT[view], char=CFG['character'], extra=extra, role=ROLE)}]
     body = {'contents': [{'role': 'user', 'parts': parts}],
             'generationConfig': {'responseModalities': ['IMAGE'], 'imageConfig': {'aspectRatio': '1:1'}}}
     req = urllib.request.Request(
