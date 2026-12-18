@@ -1,9 +1,10 @@
 # Max in Blender
 
-Max Blasphemy (`src/assets/models/max.glb`) is modelled in headless Blender and textured by Gemini.
-Kandy is still built in code by the forge one folder up.
+Both heroes are modelled in headless Blender on Quaternius' CC0 bodies and their 65-bone rig, the same
+skeleton as `hero-anims.glb`. Max Blasphemy (`src/assets/models/max.glb`) is textured by Gemini, Kandy Pain
+(`src/assets/models/kandy.glb`) uses textures generated in the script.
 
-## Pipeline
+## Max
 
 `build_max.sh` runs four stages (needs Blender 4.5, Python 3 with Pillow, Node, `GEMINI_API_KEY`):
 
@@ -32,6 +33,50 @@ SKIP_GEMINI=1 ...   # reuse the paint-overs in the work dir (only if the model d
 ```
 
 Gemini paints differently every run, so a rebuild gives a slightly different Max.
+
+## Kandy
+
+```bash
+BLENDER=/path/to/blender tools/heroes/blender/build_kandy.sh ~/kandy-work   # needs Blender 4.5+ and Node
+```
+
+`kandy_model.py` starts from `Superhero_Female` (with her old "more cleavage" tweak) and her tuned hair
+from `kandy-forge-parts.glb` (taken from the code-built Kandy). It builds the outfit around her:
+
+- a velvet corset lofted over the torso, with a sweetheart top edge, fur trim and gold lacing
+- a belt with a gold buckle
+- an asymmetric skirt, short at the front and long at the back, with a slit up the right leg and a fur hem
+  along the hem and slit
+- glossy gauntlets with fur cuffs
+- latex boots with a turned-down cuff, four buckled straps, toe caps and stiletto heels
+- a garter on the right thigh
+- a spiked collar with an O-ring and a bell
+- gold hoops
+- a floppy Santa hat
+- a braided whip handle with a gold pommel
+
+Shells and lofted pieces copy the body's skin weights, the skirt is weighted between pelvis and thighs,
+and the hat, earrings, toe caps, heels and whip are rigid on their bones. Body faces hidden under the
+clothes are deleted, and lipstick and smoky eyes are painted into the skin texture.
+
+Everything the game looks up by name stays where it was:
+
+- `hand_r`
+- `whip`, under the right hand, which the game uses to aim every weapon along +Z
+- `whip_tip`, 0.12 further along
+
+Don't model the whip's lashes. The game simulates them from `whip_tip`. `build_kandy.sh` saves
+`kandy.blend` (textures packed) in the work dir, so you can open it and tweak it by hand.
+
+`kandy_render.py` renders Cycles previews:
+
+```bash
+blender -b kandy.blend --python kandy_render.py -- /tmp/out
+blender -b kandy.blend --python kandy_render.py -- /tmp/out Jog_Fwd_Loop:8 Sword_Attack:14
+```
+
+The first command renders the front, three-quarter, side and back views plus a face close-up. The second
+renders poses from `hero-anims.glb`, applied the way the game applies them.
 
 ## Previews
 

@@ -1,8 +1,8 @@
 # Hero forge
 
-**Max is now modelled in Blender and textured by Gemini, see [`blender/README.md`](blender/README.md).**
-The forge below builds Kandy (`src/assets/models/kandy.glb`); its old Max recipe still works
-(`node tools/heroes/bake.cjs max` writes the unused `max-forge.glb`).
+**Both heroes are now modelled in Blender, see [`blender/README.md`](blender/README.md).**
+The code forge below is the old way. It still works, but `bake.cjs` writes `max-forge.glb` and
+`kandy-forge.glb`, which the game doesn't load.
 
 Builds the playable heroes from free CC0 assets by [Quaternius](https://quaternius.com):
 
@@ -31,7 +31,7 @@ Everything happens in `recipes.js`, using the helpers in `forge.js`, in the body
 npx vite                                       # then open:
 # http://localhost:5173/tools/heroes/forge.html?hero=max&clip=Walk_Loop&t=0.3&views=front,side,back
 #   hero=max|kandy, clip=<animation>|none, t=<seconds>, views=front,back,side,q,iso, zoom=head|chest|legs, hide=<mesh names>
-node tools/heroes/bake.cjs                     # writes src/assets/models/kandy.glb
+node tools/heroes/bake.cjs [max] [kandy]       # writes src/assets/models/<hero>-forge.glb (unused)
 ```
 
 `bake.cjs` needs Playwright with Chromium (`npm i -g playwright && npx playwright install chromium`;
