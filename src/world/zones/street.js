@@ -168,13 +168,13 @@ export const street = {
 
 const DIRS = { n: [0, 1], s: [0, -1], w: [1, 0], e: [-1, 0] };
 let lastBuilding = null;
-// a door in the front of the building just built: drawn in front of the facade, fades with it
+// a door in the front of the building just built: drawn in front of the facade, goes see-through with it
 function enter(k, opts) { const d = k.door({ ...opts, facade: true }); k.linkDoor(lastBuilding, d); return d; }
 
 /*
  * A building whose front faces the walkable area. (x, z) is the middle of the front
  * face, side is the same as a door's side there. Everything is built in a local frame
- * (+z = out of the front, x along the front) and the whole thing fades when it blocks the view.
+ * (+z = out of the front, x along the front) and the whole thing goes see-through while it hides the hero.
  */
 function building(k, { x, z, side, w, depth, h, wallMat, roofColor = 0x3a2a2a, roofH = 2.5, roofStyle = 'hip', windows = [], signs = [], lights = [], extra = null, door = false }) {
   const [nx, nz] = DIRS[side];
@@ -203,14 +203,11 @@ function building(k, { x, z, side, w, depth, h, wallMat, roofColor = 0x3a2a2a, r
   if (door) { // a closed front door, for houses you can't enter
     const d = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.1), mat(0x3a2414)); d.position.set(0, 1.1, front); g.add(d);
   }
-  g.children.forEach((c) => { if (c !== body) c.userData.top = c.position.y > h - 0.01; }); // roof, snow cap
-  const before = g.children.length;
   if (extra) extra(g, depth);
-  g.children.slice(before).forEach((c) => { if (c.position.y > h * 0.6) c.userData.extra = true; });
   for (const ly of lights) k.lights([[-w / 2, ly, depth / 2 + 0.15], [w / 2, ly, depth / 2 + 0.15]], { spacing: 0.5, parent: g });
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   k.add(g);
-  k.occluder(g, { mode: 'cut' });
+  k.occluder(g); // goes see-through while it hides the hero
   const hx = (side === 'n' || side === 's') ? w / 2 : depth / 2, hz = (side === 'n' || side === 's') ? depth / 2 : w / 2;
   k.collider(cx - hx, cx + hx, cz - hz, cz + hz);
   // christmas lights along the front at the given heights
