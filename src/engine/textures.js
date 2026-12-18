@@ -297,3 +297,76 @@ export function momPortraitTex() {
 export function screenTex(text, bg = '#0a2a4a', fg = '#bfe8ff') {
   return signTex(text, { w: 320, h: 200, bg, fg, border: '#111', font: '"Trebuchet MS", sans-serif' });
 }
+
+// ---- floors and walls for indoor places (dungeon zones pick one per room) ----
+
+// wall-to-wall carpet, optionally with a small repeating pattern (care homes, grottos, living rooms)
+export function rugTex(base = '#6a2a2a', fleck = '#8a3a3a', pattern = null) {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 5000; i++) { g.fillStyle = rand() < 0.5 ? fleck : 'rgba(0,0,0,.15)'; g.fillRect(rand() * w, rand() * h, 1.5, 1.5); }
+    if (pattern) {
+      g.fillStyle = pattern;
+      for (let y = 16; y < h; y += 64) for (let x = 16 + (y % 128 ? 32 : 0); x < w; x += 64) {
+        g.beginPath(); g.moveTo(x, y - 8); g.lineTo(x + 8, y); g.lineTo(x, y + 8); g.lineTo(x - 8, y); g.fill();
+      }
+    }
+    for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(40,30,10,${rr(0.05, 0.12)})`; g.beginPath(); g.arc(rand() * w, rand() * h, rr(10, 40), 0, 7); g.fill(); }
+  });
+}
+
+// vinyl flooring in big sheets with a faint speckle (laundry, kitchens, corridors)
+export function linoTex(base = '#c8c0a8') {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    noise(g, w, h, 3000, 0.07);
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, w, 2); g.fillRect(0, 0, 2, h);
+    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(rand() * w, rand() * h, rr(20, 60), 2); } // scuffs
+  });
+}
+
+// polished stone squares with veins (mall)
+export function marbleTex(c1 = '#e8e4dc', c2 = '#d0ccc4') {
+  return canvasTex(512, 512, (g, w, h) => {
+    const s = 128;
+    for (let y = 0; y < h; y += s) for (let x = 0; x < w; x += s) { g.fillStyle = (x + y) / s % 2 ? c1 : c2; g.fillRect(x, y, s, s); }
+    g.strokeStyle = 'rgba(120,110,100,.25)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 30; i++) { g.beginPath(); let x = rand() * w, y = rand() * h; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += rr(-50, 50); y += rr(-50, 50); g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = 'rgba(0,0,0,.2)'; g.lineWidth = 2;
+    for (let i = 0; i <= w; i += s) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(w, i); g.stroke(); }
+    g.fillStyle = 'rgba(80,60,40,.12)'; // slush tracked in from the street
+    for (let i = 0; i < 14; i++) { g.beginPath(); g.ellipse(rand() * w, rand() * h, rr(5, 8), rr(10, 14), rr(0, 3), 0, 7); g.fill(); }
+  });
+}
+
+// the inside of an oven: a black enamel floor under a wire rack
+export function grateTex() {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#3a2a24'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 6; i++) { const gr = g.createRadialGradient(rand() * w, rand() * h, 0, rand() * w, rand() * h, rr(30, 90)); gr.addColorStop(0, 'rgba(90,40,10,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }
+    g.strokeStyle = '#8a8a90'; g.lineWidth = 3;
+    for (let x = 16; x < w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    g.lineWidth = 5; g.beginPath(); g.moveTo(0, 4); g.lineTo(w, 4); g.stroke();
+  });
+}
+
+// a hedge with snow on it
+export function hedgeTex() {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#1f3a22'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) { g.fillStyle = rand() < 0.5 ? '#2a4a2c' : '#16301a'; g.beginPath(); g.arc(rand() * w, rand() * h, rr(3, 7), 0, 7); g.fill(); }
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(235,242,250,${rr(0.4, 0.9)})`; g.beginPath(); g.arc(rand() * w, rand() * h * 0.6, rr(3, 10), 0, 7); g.fill(); }
+  });
+}
+
+// wallpaper under a crust of frost
+export function frostedTex(bg = '#9aa8b8', stripe = '#8a98a8') {
+  return canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 64) { g.fillStyle = stripe; g.fillRect(x, 0, 22, h); }
+    const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(240,248,255,.9)'); gr.addColorStop(0.5, 'rgba(240,248,255,.2)'); gr.addColorStop(1, 'rgba(240,248,255,.5)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.5;
+    for (let i = 0; i < 60; i++) { g.beginPath(); let x = rand() * w, y = rand() * h; g.moveTo(x, y); for (let k = 0; k < 4; k++) { x += rr(-25, 25); y += rr(-25, 25); g.lineTo(x, y); } g.stroke(); }
+  });
+}

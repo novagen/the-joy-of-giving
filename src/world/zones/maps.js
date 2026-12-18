@@ -2,67 +2,145 @@
 // Legend in src/engine/dungeon.js.
 
 export const mall = `
-####################################2########
-#.........#T.h....h....h....h.#..........T..#
-#.x.....x.#...................#.pp.pp.pp....#
-#.........#.........m.........#.............#
-#...............................pp.pp.pp....#
-1...@..........kk........kk...#.............#
-#.........#...................#...m.........#
-#.........#...............T...#.............#
-#..b...b..##########..#######################
-#.........##########..##############################
-#####.#######...........................#.......T..#
-    #.#     #kk.kk.kk...kk.kk.kk.kk.kk.............#
-    #.#     #..........................t#--------..#
-    #.#     #..====..=..=..=..====..=...#..........#
-    #.#     #..=..=..=..=..=..=..=..=...#..--------#
-    #.#     #..=.m=..=..=..=..=.m=..=...#..........#
-    #.#     #..=..=..=..=..=..=..=..=...#--------..#
-    #.#     #..=..=..=..====..=..=..=...#..........#
-    #.#     #T..........................#..--------#
-    #.#######........pp..........p......#..........#
-    #...........=..====..=..=..=..====..#...r...r..#
-    #########...=..=..=..=..=..=..=..=..#.........m#
-            #...=..=..=..=m.=..=..=..=m.#..........#
-            #...=..=..=..=..=..=..=..=..#.....B....#
-            #...=..=..=..=..=..=..=..=..#..........#
-            #tL.........................#.x...g...x#
-            #############################t.........#
-                                        ############
+          ##############################2######
+          #...h..T#...h..t#...h..T#t..pph..pp.#
+          #.RR.RR.#.......#.......#.j.......j.#
+          #.......#.qq.qq.#kkkkk..#........m..#
+          #.RR.RR.#.......#.......#...........############
+          #.......#.......#.......#.kkkkkkkk..#.t...T....#
+          #....m..#qq...qq#.y...y.#...........#..........#
+          #.R.R...#.......#...m...#....m......#-------...#
+          #.......#.......#.......#...........#..........#
+###########WW...WW#WW...WW#WW...WW#W...WWWWWWW#..-------.#
+#.........#T................t................T...........#
+#.x.....x......................................-------...#
+#...............b..............b.........................#
+#...b...............................E............-------.#
+#...................m...F................................#
+1...@.....................................m....-------...#
+#...............b..............b.........................#
+#...b..................................................m.#
+#.........#t....................................r......r.#
+#.x.....x.#...............#WWW...WWWWWWWW...WW#..........#
+#.........#...............#T..................#..........#
+###########T..............#.kk.kk.kk..kk.kk.kk#....B.....#
+          #..y...y...y....#..................t#..........#
+          #...............#..=..=..=..=..=..=.#.x..g...x.#
+          #...............#..=.m=..=..=..=..=.#..........#
+          #..y...y...y....#..=..=..=..=..=..=.#t.........#
+          #...............#.pp..........p.....############
+          #......m.......t#..=..=..=..=..=..=.#
+          #...............#..=..=..=..=..=.m=.#
+          #..H....H....H..#..=..=..=m.=..=..=.#
+          #kkkk.kkkk.kkkkk#t.=..=..=..=..=..=L#
+          #####################################
+`;
+
+export const mallFloors = `
+          sssssssssssssssssssssssssssssssssssss
+          sssssssssssssssssssssssssssssssssssss
+          sssssssssssssssssssssssssssssssssssss
+          sssssssssssssssssssssssssssssssssssss
+          sssssssssssssssssssssssssssssssssssssggggggggggg
+          sssssssssssssssssssssssssssssssssssssaaaaaaaaaag
+          sssssssssssssssssssssssssssssssssssssaaaaaaaaaag
+          sssssssssssssssssssssssssssssssssssssaaaaaaaaaag
+          sssssssssssssssssssssssssssssssssssssaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggggg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggggg
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggggggggg
+aaaaaaaaaaaffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+aaaaaaaaaaaffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkkggggggggggg
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkk
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkk
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkk
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkk
+          fffffffffffffffffkkkkkkkkkkkkkkkkkkkk
 `;
 
 export const kitchen = `
-#######1##################################
-#.............#.T.............#..........#
-#..ccc...cccc.#.=.=.=.=.=.=.=.#..h.h.h.h.#
-#......@......#.=...=...=...=.#..........#
-#...............=.=.=.=.=.=.=.#..h.h.h.h.#
-#...............=.=.=.=.=.=.=.#..........#
-#...cc...cc...#..m=...=...=...#..h.h.h.h.#
-#...cc...cc...#.=.=.=.=.=.=.=.#.....m....#
-#.G.........s.#.=.=.=.=.=.=.=.#..........#
-#.............#.=.=.=.=.=m=.=............#
-######.########.=.=.=.=.=.=.=............#
-     #.#      #...............#.........t#
-     #.#      ######################.#####
-     #.#      #####                #.#
-######.############                #.#
-#T................#                #.#
-#.cccc..cccc......#   ##############.#####
-#.................#   #..T...........T...#
-#.................#   #.m......o.........#
-#........m........#   #..................#
-2.................#   #..................#
-#.................#   #...#.........#....#
-#.cccc..cccc......#   #..................#
-#.................#   #........B.........#
-#..............L..#   #..................#
-#.................#   #...............m..#
-###################   #...#....a....#....#
-                      #..................#
-                      #t.................#
-                      ####################
+######1######%%%%%%#########
+#ccscT..ccSc#=====%.h.h.h.t#
+#c....@..........=%........#
+#c.........F.=......h.h.h.h#
+#c...ccc....#.m.t.%......m.#
+#c...ccc..m.#%%%%%%###..####%
+#c..........#dd.T...........%
+#........G........m.......x.%
+#.m........t................%
+###..########.y.............%
+#...........%..JJJJJJJJJJ...%
+#M..........%...............%
+#M...D..D...%..............t%
+#M..........%...........m...%
+#......m....%t..............%
+2...........%%%%%%%..%%%%%%%%
+#....D......#     X..X
+#........L..#     XO.X
+#T..........#     X..X
+#############     X..X
+      XXXXXXXXXXXXX..XXXXXXXXXXXXXX
+      XT.........................TX
+      X..................m........X
+      X..rrrr..............rrrr...X
+      X...........................X
+      X...m.......................X
+      X......................m....X
+      X............B..............X
+      X..rrrr..............rrrr...X
+      X...........................X
+      X.......m..aaaaaa...........X
+      Xt.........................tX
+      XXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+`;
+
+export const kitchenFloors = `
+kkkkkkkkkkkkkwwwwwwccccccccc
+kkkkkkkkkkkkkwwwwwwccccccccc
+kkkkkkkkkkkkkwwwwwwccccccccc
+kkkkkkkkkkkkkwwwwwwccccccccc
+kkkkkkkkkkkkkwwwwwwccccccccc
+kkkkkkkkkkkkkwwwwwwcccccccccp
+kkkkkkkkkkkkkpppppppppppppppp
+kkkkkkkkkkkkkpppppppppppppppp
+kkkkkkkkkkkkkpppppppppppppppp
+kkkkkkkkkkkkkpppppppppppppppp
+llllllllllllppppppppppppppppp
+llllllllllllppppppppppppppppp
+llllllllllllppppppppppppppppp
+llllllllllllppppppppppppppppp
+llllllllllllppppppppppppppppp
+llllllllllllppppppphhpppppppp
+lllllllllllll     hhhh
+lllllllllllll     hhhh
+lllllllllllll     hhhh
+lllllllllllll     hhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
+      hhhhhhhhhhhhhhhhhhhhhhhhhhhhh
 `;
 
 export const bakery = `
@@ -76,34 +154,65 @@ export const bakery = `
 #...........#.......................#..............#
 #..kk.kk....#.____..______________..#..............#
 #...........#.......................#...m..........#
-#############..................m....#...........T..#
-            #T......................#.T............#
+#############..................m....#.............T#
+            #T......................#T.............#
             ####.####################..............#
             ####.###########################.#######
             ####.########################  #.#
-            #..............t#...#...#...#  #.#
-            #.ff.fff.ff.ff..#.m.#.t.#.D.#  #.#
-            #.f...f....f....#...#...#...#  #.#
-            #.f.f.f.ff.f.ff.#...#...#...#  #.#
-            #..mf...f..f....##.###.###.#####.#
-            #.fff.f.f.fff.f..................#
-            #.....f.f...f...##.###.###.#######
-            #..ff.f.fff.f.f.#...#...#...#
-            #...f.....m...f.#...#...#...#
-            #.f.fff.f.f.f.f.#.D.#...#.m.#
-            #...........f...#...#.D.#...#
+            #.ff.........fft#...#.t.#...#  #.#
+            #...............#.m.#...#.D.#  #.#
+            #.======t======.#...#...#...#  #.#
+            #...............#...#...#...#  #.#
+            #..m.f..........##.###.###.#####.#
+            #................................#
+            #.======.======.##.###.###.#######
+            #...............#...#...#...#
+            #f........mff...#...#...#...#
+            #...............#.D.#...#.m.#
+            #.======.======.#...#.D.#...#
             #.L.............#...#...#...#
             #############################
 `;
 
+export const bakeryFloors = `
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+aaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbb...............
+            bbbbbbbbbbbbbbbbbbbbbbbbb...............
+            bbbbbbbbbbbbbbbbbbbbbbbbb...............
+            ........................................
+            cccccccccccccccccdddddddddddd  ...
+            cccccccccccccccccdddddddddddd  ...
+            cccccccccccccccccdddddddddddd  ...
+            cccccccccccccccccdddddddddddd  ...
+            cccccccccccccccccdddddddddddd  ...
+            cccccccccccccccccdddddddddddd.....
+            cccccccccccccccccdddddddddddd.....
+            cccccccccccccccccdddddddddddd.....
+            cccccccccccccccccdddddddddddd
+            cccccccccccccccccdddddddddddd
+            cccccccccccccccccdddddddddddd
+            cccccccccccccccccdddddddddddd
+            cccccccccccccccccdddddddddddd
+            cccccccccccccccccdddddddddddd
+`;
+
 export const dungeon = `
 ###################################
-#.......#...T.......#...#.p.#...###
+#.......#..tT.......#...#.p.#...###
 #.......#...........#.p.#...#.p.###
-#.......#..t.....m..##|###|###|####
-1...@...............#.............#
+#.......#........m..##|###|###|####
+1...@...............#..T..........#
 #.......#.......................m.#
-#.......#..............T....m.....################
+#.......#...................m.....################
 #.......#...........#.............#T...........T.#
 ####.####.k......k..#.............#......Q.......#
    #.#  #...........##|###|###|####.P.........P..#
@@ -160,6 +269,37 @@ export const basement = `
                                     ##############
 `;
 
+export const basementFloors = `
+.......       eeeeeeeeeeeee
+.......       eeeeeeeeeeeee
+.......       eeeeeeeeeeeee   ccccccccccccc
+..............eeeeeeeeeeeee...ccccccccccccc
+..............eeeeeeeeeeeee...ccccccccccccc
+..............eeeeeeeeeeeee...ccccccccccccc
+...........   eeeeeeeeeeeee   ccccccccccccc
+  .........   eeeeeeeeeeeee   ccccccccccccc
+  .........   eeeeeeeeeeeee   ccccccccccccc
+  .........   ........        ccccccccccccc.....
+  ....................        ccccccccccccc.....
+  ....................          ......   .......
+kkkkkkkkkkk...........          ......       ...
+kkkkkkkkkkk     ......          ......       ...
+kkkkkkkkkkk     ..................................
+kkkkkkkkkkk     ..................................
+kkkkkkkkkkk     ...............  .................
+kkkkkkkkkkk     ...............  .................
+kkkkkkkkkkk     ..................................
+kkkkkkkkkkk     ..................................
+kkkkkkkkkkk     ..................................
+    ...         ..................................
+    ...         ..................................
+    ...        ................     ..............
+    ...........................     ..............
+    ..............                  ..............
+    ..............                  ..............
+                                    ..............
+`;
+
 export const retirement = `
 ######################################################
 #.........#.b..#.b..#.b..#.m..#.b..#.b..#..........t.#
@@ -177,78 +317,138 @@ export const retirement = `
    #.#                                       #.#
 ####.##################################      #.#
 #T......................#.............#      #.#
-#...................L...#..kk.kk.kk.kk.#######.#######
-#..kkkk..kkkk..kkkk.....#.........................T..#
-#.......................#..kk.kk.kk.kk..m............#
-#.......................#.............#......W.......#
-#.....................................#..............#
-#..kkkk..kkkk..kkkk.........m.........#...X..........#
-#.......................#.............#..............#
-#...........m...........#.............#......B.......#
-#.......................#.............#..............#
-#..kkkk..kkkk..kkkk.....#.....C.......#.........X....#
-#.......................#............................#
-#...m...................#..........T..#............m.#
-#.......................#.............#t.............#
-######################################################
+#...................L...#..kk.kk.kk.kk.ZZZZZZZ.ZZZZZZZ
+#..kkkk..kkkk..kkkk.....#.........................T..Z
+#.......................#..kk.kk.kk.kk..m............Z
+#.......................#.............#......W.......Z
+#.....................................#..............Z
+#..kkkk..kkkk..kkkk.........m.........#...X..........Z
+#.......................#.............#..............Z
+#...........m...........#.............#......B.......Z
+#.......................#.............#..............Z
+#..kkkk..kkkk..kkkk.....#.....C.......#.........X....Z
+#.......................#............................Z
+#...m...................#.............#............m.Z
+#.......................#..........T..#t.............Z
+#######################################ZZZZZZZZZZZZZZZ
+`;
+
+export const retirementFloors = `
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+aaaaaaaaaaaccccccccccccccccccccccccccccccddddddddddddd
+aaaaaaaaaaaccccccccccccccccccccccccccccccddddddddddddd
+aaaaaaaaaaaccccccccccccccccccccccccccccccddddddddddddd
+aaaaaaaaaaaccccccccccccccccccccccccccccccddddddddddddd
+aaaaaaaaaaaccccccccccccccccccccccccccccccddddddddddddd
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+aaaaaaaaaaarrrrrrrrrrrrrrrrrrrrrrrrrrrrrrddddddddddddd
+   ...                                  dddddddddddddd
+   ...                                  dddddddddddddd
+   ...                                       ...
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbb      ...
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbb      ...
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
+wwwwwwwwwwwwwwwwwwwwwwwwwbbbbbbbbbbbbbbggggggggggggggg
 `;
 
 export const hoarfrost = `
-########################################
-#.........#.............#....t.........#
-#..c......#..y..........#..............#
-#.........#.............#..zzzz.zzzz...#
-#.......................#..............#
-1...@............F......#..............#
-#.........#......................m.....3
-#.........#............................#
-#......c..#......m...y..#..............#
-#.........#.............#..zzzz.zzzz...#
-########.################.............T#
-      ##.################..............#
-      ##.#####################.#########
-      #T..................####.#
-      #...................####.#
-      #...m....................#
-      #.........S.........######
-      #...................#
-      #.............m.....#
-      #.......L...........#
-      #...................#
-      #####################
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%.........%........v....%....t.........%
+%..c......%..y..........%..............%
+%.........%.............%..zzzz.zzzz...%
+%.......................%..............%
+1...@............F......%..............%
+%.........%......................m.....3
+%.........%............................%
+%......c..%.o....m...y..%..............%
+%.........%.............%..zzzz.zzzz...%
+%%%%%%%%.%%%%%%%%%%%%%%%%.............T%
+       %.%              %..............%
+      HH.HHHHHHHHHHHHHHH%%%%%%.%%%%%%%%%
+      HT..................H  H.H
+      H...................HHHH.H
+      H...m....................H
+      H.........S.........HHHHHH
+      H...................H
+      H.............m.....H
+      H.......L...........H
+      H...................H
+      HHHHHHHHHHHHHHHHHHHHH
+`;
+
+export const hoarfrostFloors = `
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwwwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+wwwwwwwwgwwrrrrrrrrrrrrrrkkkkkkkkkkkkkkk
+       ggg              kkkkkkkkkkkkkkkk
+      ggggggggggggggggggkkkkkkgkkkkkkkkk
+      ggggggggggggggggggggg  ggg
+      gggggggggggggggggggggggggg
+      gggggggggggggggggggggggggg
+      gggggggggggggggggggggggggg
+      ggggggggggggggggggggg
+      ggggggggggggggggggggg
+      ggggggggggggggggggggg
+      ggggggggggggggggggggg
+      ggggggggggggggggggggg
 `;
 
 export const freezer = `
-#########                 ###############
-#.......#                 #...........t.#
-#.......#                 #.............#
-1..@....###############   #.~~~~~~~~~...#
-#.......#.............#   #.~~~~~~~~~...###
-#.......#.ii..........#####.~~~~~~~~~.....#
-#.......#.i..i..........................#.#
-####.####.............#####.....m.......#.#
-   #.####......m......#   #.............#.####
-   #..................#   #######.######.....#
-   ######.........ii..#         #.#    #####.#
-        #T........i...#         #.#        #.#
-        #.............#         #.#        #.#
-        ######.########         #.##########.#####
-             #.#      ###########.###...........T#
-             #.#      #.............#............#
-##############.####   #.............#..m.........#
-#T................#   #..ii.........#............#
-#.................#####.............#............#
-#..i..i..i..................m.......#............#
-#..i..i..i........#####..........................#
-#...........m.....#   #.........ii...............#
-#.................#   #.............#......B.....#
-#.................#   #t............#............#
-#..i..i..i........#   ###############............#
-#..i..i..i........#                 #............#
-#.................#                 #......N.....#
-#.....m........L..#                 #..........m.#
-#.................#                 #t...........#
-###################                 ##############
+
+
+ #######                    ##############
+ #.....#                   ##...........t###
+##.....###############    ##...............##
+1..@.......#.........t##  #...~~~~~~~~~.....##
+##.....###...i.........####...~~~~~~~~~~.....#
+ #.....##..................T..~~~~~~~~~.....##
+ ########......m.......#####................###
+        ##T........ii..#   ###......m.....##..#
+         ##............#     ###.###########..#
+          ##....i.....##       #.#         #..#
+           ###....#####        #.#         #..#
+             #.####            #.#         #..#
+             #.#           #####.#        ##..#
+             #.#         ###.....#     ####...##
+             #.#        ##.......##   ##.......##
+     #########.##      ##.........#####.m.......#
+    ##..........##     #..ii.......###.........T##
+   ##............##   ##...........###...........#
+  ##..............#   #......m...................#
+  #..i...i..mi....#####............###...........##
+ ##T.i...i...i..........t.......i..###.....B......#
+ #................#######.........####............#
+ #................#     ##.......##  #...........##
+ ##....m..........#      ####.####   #...........#
+  ##.i...i...i...##         ###      #t....N....##
+   ##..........L##                   ##.......m.#
+    ##........###                     ###......##
+     ###....###                         ###..###
+       ######                             ####
+
 `;
 
 export const church = `
@@ -279,9 +479,42 @@ export const church = `
           #.........................#
           #.............#...........#
           #..m..........#...........#
-          #...........t.#...........#
+          #............t#...........#
           #.............#...........#
           ####################2######
+`;
+
+export const churchFloors = `
+.....................................ccccccccc
+...................ccccccccc.........ccccccccc
+...................ccccccccc.........ccccccccc
+...................ccccccccc.........ccccccccc
+.....................................ccccccccc
+.....................................ccccccccc
+.....................................ccccccccc
+.....................................ccccccccc
+.....................................ccccccccc
+.....................................ccccccccc
+.....................................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ...........................wwwwwwwww
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
+          ccccccccccccccc............
 `;
 
 export const crypt = `
@@ -312,7 +545,7 @@ export const crypt = `
 ###############.............###......................#
               #...S.........###......................#
               #......................c.......c...m...#
-              #...........t.###.....m................#
+              #............t###.....m................#
               #.............###......................#
               ###########3############################
 `;

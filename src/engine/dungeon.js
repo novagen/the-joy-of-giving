@@ -13,6 +13,8 @@ import { mat, glow } from './kit.js';
  *   1-9  a door, set up in the zone's `doors` table (it sits in the wall line)
  * Wall characters come from the zone's `walls` table (e.g. '#' brick, '=' shop shelves).
  * Any other character is floor with a named mark the zone's build() can put props on.
+ * A zone may also give a `floorMap`: the same drawing with a room letter per cell, so each room
+ * (kitchen, pantry, dining room...) gets its own floor and its own kind of wall light.
  *
  * Walls are thin (they only fill the middle of their cell and join up with their neighbours),
  * merged into one mesh per wall type, and cut down to a stub on the camera's side of the hero
@@ -21,12 +23,76 @@ import { mat, glow } from './kit.js';
 
 const FLOORISH = (ch) => ch !== ' ';
 
-export function parseMap(src, { cell = 2, walls = {} } = {}) {
-  let rows = src.split('\n');
-  while (rows.length && !rows[0].trim()) rows.shift();
+// Wall lights. Each builds into a group whose +z faces out of the wall; returns an optional updater.
+const mesh = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
+const LAMPS = {
+  // a burning torch in an iron bracket (dungeons, crypts)
+  torch: { build(g, c, ph) {
+    g.add(mesh(new THREE.BoxGeometry(0.1, 0.45, 0.25), mat(0x222222, { metalness: 0.6 }), 0, 0, 0.1));
+    g.add(mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.18, 6), mat(0x3a2a1a), 0, 0.25, 0.22));
+    const fl = mesh(new THREE.ConeGeometry(0.1, 0.32, 6), glow(c, 3), 0, 0.48, 0.22); g.add(fl);
+    return (dt, t) => { fl.scale.set(1, 0.8 + 0.3 * Math.abs(Math.sin(t * 9 + ph)), 1); };
+  } },
+  // a fluorescent tube in a white housing, high on the wall (shops, care homes, stockrooms)
+  fluoro: { up: 2.9, lightY: 3, flicker: 0.05, build(g, c, ph) {
+    g.add(mesh(new THREE.BoxGeometry(1.5, 0.14, 0.18), mat(0xe8e8e8), 0, 0, 0.09));
+    const tube = mesh(new THREE.BoxGeometry(1.36, 0.07, 0.08), glow(c, 2.2), 0, -0.07, 0.12); g.add(tube);
+    if (ph % 7 < 1) return (dt, t) => { tube.material.emissiveIntensity = Math.sin(t * 31 + ph) > 0.85 ? 0.2 : 2.2; };
+    return null;
+  } },
+  // a brass wall lamp with a fabric shade (homes)
+  sconce: { up: 1.9, lightY: 2.1, flicker: 0.04, build(g, c) {
+    g.add(mesh(new THREE.BoxGeometry(0.14, 0.22, 0.04), mat(0xb08a3a, { metalness: 0.6, roughness: 0.4 }), 0, 0, 0.02));
+    g.add(mesh(new THREE.BoxGeometry(0.04, 0.04, 0.26), mat(0xb08a3a, { metalness: 0.6, roughness: 0.4 }), 0, 0.02, 0.14));
+    g.add(mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.26, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xf4e6c8, emissive: c, emissiveIntensity: 0.9, side: THREE.DoubleSide }), 0, 0.16, 0.28));
+    return null;
+  } },
+  // an iron candelabra with three candles (church)
+  candles: { up: 1.8, lightY: 2.3, flicker: 0.3, build(g, c, ph) {
+    g.add(mesh(new THREE.BoxGeometry(0.08, 0.5, 0.06), mat(0x1a1a1a, { metalness: 0.6 }), 0, 0, 0.03));
+    g.add(mesh(new THREE.BoxGeometry(0.6, 0.05, 0.05), mat(0x1a1a1a, { metalness: 0.6 }), 0, 0.1, 0.2));
+    const fl = [];
+    for (const x of [-0.27, 0, 0.27]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 6), mat(0xf0e6c8), x, 0.24, 0.2));
+      const f = mesh(new THREE.ConeGeometry(0.035, 0.12, 6), glow(c, 3), x, 0.42, 0.2); g.add(f); fl.push(f);
+    }
+    return (dt, t) => { fl.forEach((f, n) => f.scale.set(1, 0.7 + 0.4 * Math.abs(Math.sin(t * 8 + ph + n)), 1)); };
+  } },
+  // a bare bulb in a wire cage (cellars, garages)
+  bulb: { up: 2.5, lightY: 2.4, flicker: 0.15, build(g, c) {
+    g.add(mesh(new THREE.BoxGeometry(0.12, 0.12, 0.08), mat(0x2a2a2a), 0, 0, 0.04));
+    g.add(mesh(new THREE.SphereGeometry(0.1, 8, 6), glow(c, 2.5), 0, -0.08, 0.16));
+    g.add(mesh(new THREE.SphereGeometry(0.15, 6, 4), mat(0x333333, { wireframe: true }), 0, -0.08, 0.16));
+    return null;
+  } },
+  // an oven's heating element, glowing on the wall
+  coil: { up: 1.2, lightY: 1.4, flicker: 0.25, build(g, c, ph) {
+    const bars = [];
+    for (let n = 0; n < 3; n++) { const b = mesh(new THREE.BoxGeometry(1.6, 0.06, 0.06), glow(c, 2.5), 0, n * 0.22, 0.08); g.add(b); bars.push(b); }
+    return (dt, t) => { const v = 2 + Math.sin(t * 2 + ph) * 0.8; bars.forEach((b) => { b.material.emissiveIntensity = v; }); };
+  } },
+  // a glowing lump of blue ice stuck to the wall (ice caves, the frozen house)
+  ice: { up: 1.6, lightY: 2, flicker: 0.1, build(g, c, ph) {
+    const s = mesh(new THREE.OctahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x9ad8ff, emissive: c, emissiveIntensity: 1.6, roughness: 0.1, flatShading: true }), 0, 0, 0.18);
+    s.scale.set(0.7, 1.4, 0.7); s.rotation.y = ph; g.add(s);
+    return null;
+  } },
+};
+
+// Trims blank rows and the common indent; a second drawing (floorMap) is cut exactly the same way.
+function mapRows(src, other = null) {
+  let rows = src.split('\n'), o = other ? other.split('\n') : null;
+  while (rows.length && !rows[0].trim()) { rows.shift(); o?.shift(); }
   while (rows.length && !rows[rows.length - 1].trim()) rows.pop();
   const indent = Math.min(...rows.filter((r) => r.trim()).map((r) => r.match(/^ */)[0].length));
-  rows = rows.map((r) => r.slice(indent).replace(/\s+$/, ''));
+  const cut = (r) => (r || '').slice(indent).replace(/\s+$/, '');
+  return [rows.map(cut), o ? rows.map((_, j) => cut(o[j])) : null];
+}
+
+// floorMap (optional): a second drawing, same size, giving each cell a room letter ('.' = default).
+// The zone's build() picks a floor per room letter (`floors` in buildDungeon's opts).
+export function parseMap(src, { cell = 2, walls = {}, floorMap = null } = {}) {
+  const [rows, froms] = mapRows(src, floorMap);
   const W = Math.max(...rows.map((r) => r.length)), H = rows.length;
   const get = (i, j) => (j >= 0 && j < H && i >= 0 && i < W ? rows[j][i] || ' ' : ' ');
   const x = (i) => (i - W / 2 + 0.5) * cell, z = (j) => (j - H / 2 + 0.5) * cell;
@@ -44,6 +110,7 @@ export function parseMap(src, { cell = 2, walls = {} } = {}) {
     bounds: { minX: -W * cell / 2, maxX: W * cell / 2, minZ: -H * cell / 2, maxZ: H * cell / 2 },
     open: (i, j) => { const ch = get(i, j); return ch !== ' ' && !isWall(ch) && !isDoor(ch); },
     mark: (ch) => (marks[ch] || [])[0],
+    room: (i, j) => (froms && froms[j] && froms[j][i] && froms[j][i] !== ' ' ? froms[j][i] : '.'),
     // every cell drawn with ch (walls included), and the centre of the lot
     cellsOf(ch) { const o = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (get(i, j) === ch) o.push({ i, j, x: x(i), z: z(j) }); return o; },
     centreOf(ch) { const c = this.cellsOf(ch); return c.length ? { x: c.reduce((a, p) => a + p.x, 0) / c.length, z: c.reduce((a, p) => a + p.z, 0) / c.length } : null; },
@@ -52,7 +119,7 @@ export function parseMap(src, { cell = 2, walls = {} } = {}) {
 
 // Turns a zone def with a `map` into one the rest of the game understands (bounds, loot spot).
 export function dungeonZone(def) {
-  const L = parseMap(def.map, { cell: def.cell, walls: def.walls });
+  const L = parseMap(def.map, { cell: def.cell, walls: def.walls, floorMap: def.floorMap });
   const out = { heroLight: 15, ...def, layout: L, bounds: L.bounds };
   const l = L.mark('L');
   if (def.lootId && l) out.loot = [{ id: def.lootId, x: l.x, z: l.z }];
@@ -119,27 +186,34 @@ function wallBox(x0, x1, z0, z1, h, cx, cz, tile) {
 
 /*
  * Builds floor, walls, doors, torches and spawn points for a dungeon zone into the ZoneKit.
- * opts: { floor: texture, floorColor, walls: { ch: { tex|material, h, t (thickness), low, cap } },
- *         doors: { '1': door() options }, torch: { color } }
+ * opts: { floor: texture, floorColor, floors: { roomLetter: { tex, color, tile, rough, metal } },
+ *         walls: { ch: { tex|material, h, t (thickness), low, cap } },
+ *         doors: { '1': door() options }, torch: { color, style (see LAMPS), rooms: { roomLetter: style } } }
  * Returns the layout with helpers for the zone's own props.
  */
 export function buildDungeon(k, L, opts) {
   const { cell } = L;
   const walls = opts.walls;
-  // ---- floor: one quad per non-void cell, merged ----
-  const fq = [];
+  // ---- floor: one quad per non-void cell, merged per room letter (opts.floors, else opts.floor) ----
+  const fq = {};
+  const floorSpec = (r) => (r !== '.' && opts.floors?.[r]) || { tex: opts.floor, color: opts.floorColor };
   for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) {
     if (!FLOORISH(L.get(i, j))) continue;
+    const r = opts.floors?.[L.room(i, j)] ? L.room(i, j) : '.';
+    const tile = floorSpec(r).tile ?? 4;
     const g = new THREE.PlaneGeometry(cell, cell); g.rotateX(-Math.PI / 2); g.translate(L.x(i), 0, L.z(j));
     const uv = g.attributes.uv, p = g.attributes.position;
-    for (let v = 0; v < p.count; v++) uv.setXY(v, p.getX(v) / 4, -p.getZ(v) / 4);
-    fq.push(g);
+    for (let v = 0; v < p.count; v++) uv.setXY(v, p.getX(v) / tile, -p.getZ(v) / tile);
+    (fq[r] ||= []).push(g);
   }
-  if (typeof opts.floor === 'function') opts.floor = opts.floor();
-  if (opts.floor) { opts.floor.wrapS = opts.floor.wrapT = THREE.RepeatWrapping; opts.floor.repeat.set(1, 1); }
-  const floor = new THREE.Mesh(mergeGeometries(fq), new THREE.MeshStandardMaterial({ map: opts.floor || null, color: opts.floorColor ?? 0xffffff, roughness: 0.92 }));
-  floor.receiveShadow = true; k.add(floor);
-  fq.forEach((g) => g.dispose());
+  for (const [r, geos] of Object.entries(fq)) {
+    const spec = floorSpec(r);
+    let tex = typeof spec.tex === 'function' ? spec.tex() : spec.tex;
+    if (tex) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(1, 1); }
+    const floor = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: tex || null, color: spec.color ?? 0xffffff, roughness: spec.rough ?? 0.92, metalness: spec.metal ?? 0 }));
+    floor.receiveShadow = true; k.add(floor);
+    geos.forEach((g) => g.dispose());
+  }
 
   // ---- doors (before walls so the kit knows about them) ----
   const doorCells = [];
@@ -208,19 +282,18 @@ export function buildDungeon(k, L, opts) {
     return { x, y: up, z, rotY, cut: [L.x(i + w.di), L.z(j + w.dj)] };
   };
 
-  // ---- torches ----
-  const tc = opts.torch?.color ?? 0xff8a30;
+  // ---- wall lights: 't' (no light) / 'T' (real light), styled to fit the place ----
+  const tc = opts.torch?.color ?? 0xff8a30, style = opts.torch?.style ?? 'torch';
   for (const ch of ['t', 'T']) for (const m of L.marks[ch] || []) {
-    const p = onWall(m.i, m.j, 2.1); if (!p) continue;
+    const rs = opts.torch?.rooms?.[L.room(m.i, m.j)];
+    const fx = LAMPS[typeof rs === 'string' ? rs : rs?.style ?? style] || LAMPS.torch, c = rs?.color ?? tc;
+    const p = onWall(m.i, m.j, fx.up ?? 2.1); if (!p) continue;
     const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.rotY;
-    const br = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.25), mat(0x222222, { metalness: 0.6 })); br.position.z = 0.1;
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.07, 0.18, 6), mat(0x3a2a1a)); cup.position.set(0, 0.25, 0.22);
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 6), glow(tc, 3)); fl.position.set(0, 0.48, 0.22);
-    g.add(br, cup, fl); k.add(g);
-    const ph = m.i * 3.1 + m.j;
-    k.update((dt, t) => { fl.scale.set(1, 0.8 + 0.3 * Math.abs(Math.sin(t * 9 + ph)), 1); });
+    const anim = fx.build(g, c, m.i * 3.1 + m.j);
+    k.add(g);
+    if (anim) k.update(anim);
     mount(g, p.cut[0], p.cut[1]);
-    if (ch === 'T') k.light(tc, opts.torch?.intensity ?? 5, p.x + Math.sin(p.rotY) * 0.6, 2.4, p.z + Math.cos(p.rotY) * 0.6, { distance: opts.torch?.distance ?? 9, flicker: 0.35 });
+    if (ch === 'T') k.light(c, opts.torch?.intensity ?? 5, p.x + Math.sin(p.rotY) * 0.6, fx.lightY ?? 2.4, p.z + Math.cos(p.rotY) * 0.6, { distance: opts.torch?.distance ?? 9, flicker: fx.flicker ?? 0.35 });
   }
 
   // ---- spawn points ----
