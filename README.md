@@ -28,7 +28,7 @@ Pick a hero on the splash screen. Debug shortcuts in the URL:
 | Click / hold | Walk there |
 | WASD / arrows | Move |
 | Mouse wheel | Zoom |
-| Right-drag or Q / E | Rotate the camera. Walls and buildings in the way cut away |
+| Right-drag or Q / E | Rotate the camera. A wall or building that hides your hero goes see-through |
 | Click a monster | Walk up and hit it (hold to keep hitting) |
 | Click a person | Walk up and talk. Fat Lasse opens his shop |
 | Space | Swing at the nearest monster (and anyone standing next to it) |
@@ -143,7 +143,7 @@ GitHub Pages is not used; the old Pages workflow was removed when the game moved
 - `src/enemies.js` loads, dresses and animates monsters, their AI and spawning; `src/enemyTypes.js` is the bestiary
 - `src/npcs.js` the townsfolk: looks, lines, wandering, talking, getting hit
 - `src/weapons.js` the melee weapons (built in code); `src/loot.js` items, junk, healing, prices, coins, boss trophies and their drop models
-- `src/engine/kit.js` `ZoneKit` builder: boxes, colliders, doors, rooms with cut-away walls, lights, snow, shared props
+- `src/engine/kit.js` `ZoneKit` builder: boxes, colliders, doors, rooms whose walls go see-through when they hide the hero, lights, snow, shared props
 - `src/engine/dungeon.js` builds a dungeon zone from an ASCII map (legend in the file)
 - `src/engine/nav.js` grid A* pathfinding and circle-vs-box collision
 - `src/engine/textures.js` every world texture, drawn on canvases at runtime
