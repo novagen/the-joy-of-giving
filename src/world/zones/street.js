@@ -14,6 +14,7 @@ export const street = {
   npcs: [
     { type: 'rolf', x: -6, z: -4 }, { type: 'karen', x: 4, z: 5 }, { type: 'busker', x: -3, z: 3.3, rotY: 0.5, stay: true },
     { type: 'pastor', x: 3, z: -9 }, { type: 'nisse', x: -12.5, z: -11 }, { type: 'elf', x: -12.5, z: 3 },
+    { type: 'lucia', x: 7, z: 1 }, { type: 'granny', x: 13, z: -5 },
   ],
   npcSpots: [[-6, 2], [6, 2], [0, 6.8], [-8, -3.5], [8, -3.5], [0, -8.5], [-13, 1], [-13, -2], [13, -6], [0, 13], [-20, -10.2], [-13, -11.5], [22, 5], [9, 6.5]],
   subtitle: 'Population: dwindling',

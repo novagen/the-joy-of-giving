@@ -17,9 +17,6 @@ const BIG = ['Idle', 'Walk', 'Run', 'Punch', 'Weapon', 'HitReact', 'Death'];
 const BLOB = ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death', 'Jump'];
 const FLY = ['Flying_Idle', 'Fast_Flying', 'Punch', 'Headbutt', 'HitReact', 'Death'];
 const ZOMBIE = ['Idle', 'Walk', 'Run', 'Run_Arms', 'Punch', 'Idle_Attack', 'HitReact', 'Death', 'Crawl', 'Jump'];
-const FOLK = ['Idle', 'Walk', 'Run', 'Wave', 'Yes', 'No', 'HitReact', 'Punch', 'Duck'];
-// the survivors carry a whole armoury on their bones; only the guitar stays (the busker plays it)
-const GUNS = ['Axe', 'Knife', 'Pistol', 'Rifle', 'Shotgun', 'SMG', 'Spear', 'WoodenBat_Barbed', 'WoodenBat_Saw'];
 const DEER = ['Idle', 'Walk', 'Gallop', 'Attack_Headbutt', 'Attack_Kick', 'Idle_HitReact1', 'Death'];
 
 // output name: [source file, animations to keep (null = none, humanoids use the shared library)]
@@ -28,11 +25,6 @@ const MODELS = {
   zombie_chubby: ['Zombie_Chubby.gltf', ZOMBIE],
   zombie_ribcage: ['Zombie_Ribcage.gltf', ZOMBIE],
   zombie_arm: ['Zombie_Arm.gltf', ZOMBIE],
-  // townsfolk (the kit's four survivors): src/npcs.js
-  folk_lis: ['Characters_Lis.gltf', FOLK, { dropMeshes: GUNS }],
-  folk_matt: ['Characters_Matt.gltf', FOLK, { dropMeshes: GUNS }],
-  folk_sam: ['Characters_Sam.gltf', FOLK, { dropMeshes: GUNS }],
-  folk_shaun: ['Characters_Shaun.gltf', FOLK, { dropMeshes: GUNS }],
   orc: ['Big_Orc.gltf', BIG],
   orc_skull: ['Big_Orc_Skull.gltf', BIG],
   ninja: ['Big_Ninja.gltf', BIG],

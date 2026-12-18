@@ -1,0 +1,119 @@
+{
+  "lasse": {
+    "name": "FatLasse",
+    "role": "game character (a townsperson)",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "Fat Lasse, the town's pawnbroker, fence and gl\u00f6gg dealer, a sleazy Swedish man in his fifties. Pale pink sweaty skin, a five o'clock shadow, small greedy piggy eyes, a broken nose, greasy dark brown hair at the sides under a dirty dark red Santa hat with yellowed fur trim. A huge hairy gut and moobs. A grubby off-white ribbed vest (wifebeater) full of sweat patches, gl\u00f6gg and ketchup stains and cigarette burns, too short to cover the bottom of his hairy belly. A filthy cream canvas apron with brown grease and a dark red gl\u00f6gg stain, its pocket stuffed with banknotes. Two thick fake gold chains with a dollar-sign pendant over his chest hair. Gold rings on his fingers. Thick hairy arms with a faded blue tattoo of a naked mermaid and the word MAMMA in a heart. Grey baggy jogging bottoms with a builder's crack at the back. Green plastic clogs with grey sports socks. A cigarette in the corner of his mouth.",
+    "views": {
+      "head_front": "Paint the face: sweaty pink skin, stubble, small greedy eyes, a broken nose, a smug grin with a gold tooth, the cigarette.",
+      "back": "From behind: the hat's back, the hairy back and shoulders in the vest, the apron strings, the builder's crack above the grey joggers."
+    }
+  },
+  "rolf": {
+    "name": "UncleRolf",
+    "role": "game character (a townsperson)",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "Drunk Uncle Rolf, a sloppy Swedish man in his sixties who has been drinking gl\u00f6gg at the Christmas market since November. Blotchy pink skin, a huge glowing red drinker's nose, red watery half-closed eyes, a stupid happy grin, grey stubble, wild grey hair sticking out over his ears, bald on top, a red Santa hat with grubby white fur trim sliding off the back of his head. A hideous green knitted Christmas jumper with a pattern of white snowflakes and red reindeer that are humping each other, too short so his hairy pale beer belly hangs out under it, a big yellowish puke stain down the front and gl\u00f6gg splashes. Brown corduroy trousers, worn shiny, with the fly open and a wet stain. Brown checked felt slippers. A green bottle of gl\u00f6gg in his right hand.",
+    "views": {
+      "head_front": "Paint the face: huge glowing red nose, bloodshot half-closed eyes, a sloppy drunk grin, grey stubble.",
+      "back": "From behind: the Santa hat sliding off, the bald spot, the jumper's back with the snowflake and reindeer pattern, the corduroy seat."
+    }
+  },
+  "karen": {
+    "name": "Karen",
+    "role": "game character (a townsperson)",
+    "gender": "female",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "Karen From Number 9, a furious entitled suburban woman in her forties who wants to speak to Santa's manager. Lightly tanned skin, heavy make-up, pursed lips, an angry frown, perfectly arched eyebrows. Platinum blonde hair in an asymmetric 'can I speak to the manager' bob with dark roots, long on one side and short on the other, a stiff swoop over the forehead. Huge black designer sunglasses. Gold hoop earrings. A shiny pastel pink quilted puffer jacket, zipped up. Shiny black leggings. Fluffy tan sheepskin boots. A rose-gold smartphone in her left hand, recording.",
+    "views": {
+      "head_front": "Paint the face: sunglasses, heavy make-up, pursed angry lips, arched brows, the blonde bob with dark roots.",
+      "back": "From behind: the back of the asymmetric bob with dark roots, the quilted pink puffer, the leggings and fluffy boots."
+    }
+  },
+  "busker": {
+    "name": "SadBusker",
+    "role": "game character (a townsperson)",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "The Sad Busker, a skinny, washed-up metalhead street musician in his thirties. Pale tired skin, dark rings under sad eyes, a scraggly goatee and stubble, long greasy dark brown hair under a dark red knitted beanie. A faded black band T-shirt with a cracked white skull and the word GINGERDREAD. A sleeveless blue denim battle vest covered in sewn-on metal band patches, safety pins and studs. Ripped skinny black jeans with holes at the knees. Worn-out brown leather boots. Black fingerless gloves. A battered acoustic guitar slung across his front: a scratched honey-coloured wooden body with stickers and a cracked sound hole, a dark neck, a black strap.",
+    "views": {
+      "head_front": "Paint the face: tired sad eyes with dark rings, scraggly goatee, long greasy hair, the red beanie.",
+      "back": "From behind: long greasy hair over the denim vest's back with a big patch of a skull wearing a Santa hat, the guitar strap."
+    }
+  },
+  "pastor": {
+    "name": "PastorIngvar",
+    "role": "game character (a townsperson)",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "Pastor Ingvar of St. Headbang's church, a corrupt, boozy Swedish priest in his sixties. Pinkish skin, a red boozy nose, a smug sanctimonious smile, bushy grey eyebrows, round gold wire glasses, a shiny bald head with a short grey fringe of hair round the sides and back. A long black priest's cassock to the ankles with a row of small black buttons down the front, wine stains on the chest. A white clerical dog collar. A big gold crucifix hanging UPSIDE DOWN on a gold chain on his chest. Black trousers and polished black shoes. A bottle of red communion wine in his left hand.",
+    "views": {
+      "head_front": "Paint the face: round gold glasses, red boozy nose, smug smile, bushy grey eyebrows, shiny bald head with a grey fringe.",
+      "back": "From behind: the shiny bald head with the grey fringe, the back of the long black cassock."
+    }
+  },
+  "nisse": {
+    "name": "NisseFlasher",
+    "role": "game character (a townsperson)",
+    "gender": "male",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "Nisse, the town's dirty old man, a skinny stooped man in his seventies. Wrinkled pale skin, a big grey walrus moustache, leering beady eyes, bushy eyebrows, a lewd grin, grey hair round the sides under a brown felt fedora with a dark band. A beige trench coat buttoned and belted, worn and stained, reaching to his knees. Below the coat: bare, skinny, pale, very hairy shins and knees. Black dress socks pulled up to the calves, held up by sock suspenders. Brown leather sandals.",
+    "views": {
+      "head_front": "Paint the face: a big grey walrus moustache, a lewd leering grin, beady eyes, wrinkles, the fedora.",
+      "back": "From behind: the fedora, the back of the belted beige trench coat, the bare hairy calves with black socks."
+    }
+  },
+  "elf": {
+    "name": "MallElf",
+    "role": "game character (a townsperson)",
+    "gender": "female",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "A bored, cynical mall elf on a smoke break, in her twenties. Pale freckled skin, smudged eyeliner, a deeply unimpressed half-lidded stare, a nose ring, messy ginger hair, pointy elf ears. A green felt elf hat with a red fur trim and a red pompom. A green felt elf tunic with a stained, half-ripped name tag that says HELPER, a zig-zag hem trimmed with red pompoms, red cuffs, a black belt with a big gold buckle. Red and white striped tights with a ladder (run) in one leg. Green curly-toed elf shoes with tiny bells. A cigarette hanging from her mouth.",
+    "views": {
+      "head_front": "Paint the face: freckles, smudged eyeliner, half-lidded bored stare, nose ring, ginger hair, cigarette.",
+      "back": "From behind: the elf hat, messy ginger hair, the back of the green tunic and belt, the striped tights."
+    }
+  },
+  "lucia": {
+    "name": "DrunkLucia",
+    "role": "game character (a townsperson)",
+    "gender": "female",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "A drunk Lucia girl, the Swedish Saint Lucia procession leader who has been partying since the 13th of December, in her twenties. Pale skin, flushed cheeks, smudged mascara running, a sloppy drunk smile, long straight blonde hair. On her head a Lucia crown: a wreath of green lingonberry leaves with red berries and four white candles with little flames. A long white Lucia gown to the floor, with long sleeves, splashed with red gl\u00f6gg stains and a muddy hem. A wide red satin sash tied round her waist with long hanging ends. White socks. A red gl\u00f6gg mug in her right hand.",
+    "views": {
+      "head_front": "Paint the face: flushed cheeks, mascara running, a sloppy drunk smile, the candle crown, long blonde hair.",
+      "back": "From behind: long straight blonde hair down the back of the white gown, the red sash ends, the candle crown."
+    }
+  },
+  "granny": {
+    "name": "GunBritt",
+    "role": "game character (a townsperson)",
+    "gender": "female",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "Gun-Britt, a tough foul-mouthed Swedish pensioner in her eighties. Wrinkled powdered skin, bright pink lipstick smudged on her teeth, rouge, a squinting suspicious scowl, big oversized magenta plastic glasses, a tight grey-lilac perm. A string of fake pearls. A shiny hot pink velour tracksuit (zip jacket and trousers) with JUICY written on the jacket. Bright white chunky trainers. A cardboard box of cheap red boxed wine with a black tap under her left arm.",
+    "views": {
+      "head_front": "Paint the face: wrinkles, smudged pink lipstick, rouge, a squinting scowl, big magenta glasses, tight grey perm.",
+      "back": "From behind: the grey perm, the pink velour tracksuit with JUICY across the back."
+    }
+  }
+}
