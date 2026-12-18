@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ZoneKit, mat, glow, xmasTree, present, candle, snowman, figure } from '../../engine/kit.js';
 import { dungeonZone, buildDungeon } from '../../engine/dungeon.js';
-import { tileTex, stainTex, gingerTex, stoneTex, iceTex, plainTex, brickTex, screenTex, wallpaperTex, woodTex } from '../../engine/textures.js';
+import { tileTex, stainTex, gingerTex, stoneTex, iceTex, plainTex, brickTex, screenTex, wallpaperTex, woodTex, rugTex, linoTex, marbleTex, grateTex, hedgeTex, frostedTex, snowTex, momPortraitTex } from '../../engine/textures.js';
 import { cart } from './street.js';
 import * as MAPS from './maps.js';
 
@@ -24,10 +24,11 @@ function wallPic(k, D, m, tex, w, h, up = 1.6) {
 const SIGN = (bg, fg, border = fg) => ({ bg, fg, border });
 
 // ---------- Track 2: The Joy of Giving (the MEGAMALL) ----------
+// Entrance atrium, a concourse of shops you walk into, the food court, the MEGAMART and Santa's grotto.
 export const mall = dungeonZone({
   id: 'mall', name: 'MEGAMALL', track: { n: 2, title: 'The Joy of Giving' },
-  map: MAPS.mall, lootId: 'salesign',
-  walls: { '#': {}, '=': {}, '-': {}, k: {}, p: {} },
+  map: MAPS.mall, floorMap: MAPS.mallFloors, lootId: 'salesign',
+  walls: { '#': {}, '=': {}, '-': {}, k: {}, p: {}, W: {} },
   monsters: [['shopper', 9], ['doorbuster', 4]], champion: { type: 'mallsanta', name: 'Mall Santa, Back From Break' },
   tagline: 'You cut the line? YOU MADE THE LIST!',
   bg: 0x050403, heroLight: 18,
@@ -36,33 +37,94 @@ export const mall = dungeonZone({
     2: { id: 'service', to: 'bakery', toDoor: 'mall', label: 'Service corridor', sub: 'Smells like gingerbread and fear', glowColor: 0xffa040, signText: 'STAFF ONLY' },
   },
   build() {
-    const k = new ZoneKit(this);
-    const D = buildDungeon(k, this.layout, {
-      floor: () => tileTex('#d8d0c0', '#b8b0a0', 8), doors: this.doors, torch: { color: 0xfff0c8, intensity: 4, distance: 10 },
+    const k = new ZoneKit(this), L = this.layout;
+    const D = buildDungeon(k, L, {
+      floor: () => marbleTex(), doors: this.doors, torch: { color: 0xf4f8ff, intensity: 4, distance: 11, style: 'fluoro' },
+      floors: {
+        a: { tex: () => marbleTex(), tile: 4, rough: 0.35 },
+        s: { tex: () => woodTex('#a08060'), tile: 3 },
+        f: { tex: () => tileTex('#f0e6c8', '#c8402a', 8), tile: 4 },
+        k: { tex: () => linoTex('#d8d8d0'), tile: 4, rough: 0.5 },
+        g: { tex: () => rugTex('#7a0a12', '#901420', '#d9a441'), tile: 3 },
+      },
       walls: {
-        '#': { tex: () => plainTex('#9a96a6', 0.08), h: 4, cap: 0x4a4856 },
+        '#': { tex: () => plainTex('#d8d0c0', 0.06), h: 4, cap: 0x6a6460 },
+        W: { material: glassMat(), h: 3.2, t: 0.2, low: 0.35, cap: 0xc0c8d0 }, // shop windows
         '=': { tex: shelfTex, h: 2.5, t: 1.1, low: 0.45, tile: 2, cap: 0x9a9aa6 }, // megastore shelving, stuffed with crap
         '-': { color: 0xb01020, h: 0.95, t: 0.12, low: 0.6, cap: 0xd9a441 }, // queue rope
-        k: { tex: () => plainTex('#3a3a44', 0.1), h: 1.05, t: 1.2, low: 0.6, cap: 0x8a8a96 }, // checkout counters
+        k: { tex: () => plainTex('#3a3a44', 0.1), h: 1.05, t: 1.2, low: 0.6, cap: 0x8a8a96 }, // counters and checkouts
         p: { tex: () => woodTex('#8a6a3a'), h: 1.3, t: 1.6, low: 0.5, cap: 0x6a4a22 }, // pallets of boxes
       },
     });
-    // shopfronts along the concourse
-    const shops = [['BOXING GLOVES', '2 FOR 1', '#a00'], ['SOCKS.', 'AGAIN.', '#246'], ['KNUCKLE', 'SANDWICH CO', '#640'], ['RETURNS', 'FUCK NO', '#000']];
-    each(D, 'h', (m, n) => {
-      const [a, c, col] = shops[n % shops.length];
-      wallSign(k, D, m, [a, c], { up: 3.2, w: 3.6, h: 0.9, opts: { bg: col, fg: '#fff', border: '#fc0' } });
-      const p = D.onWall(m.i, m.j, 1.4); if (p) D.mount(k.at(new THREE.Mesh(new THREE.PlaneGeometry(3, 1.8), glow(0xfff0c8, 0.6)), p.x, p.y, p.z + 0.01), p.cut[0], p.cut[1]);
+    // ---- the shops: a name over the door, the same name inside, and stock that fits ----
+    const shops = [
+      { door: 14, name: ['BOXING GLOVES', '2 FOR 1'], col: '#a00' },
+      { door: 22, name: ['SOCKS.', 'AGAIN.'], col: '#246' },
+      { door: 30, name: ['KNUCKLE', 'SANDWICH CO'], col: '#640' },
+      { door: 37, name: ['RETURNS', 'FUCK NO'], col: '#000' },
+    ];
+    shops.forEach(({ door, name, col }, n) => {
+      const o = { bg: col, fg: '#fff', border: '#fc0' };
+      const sg = k.sign(name, L.x(door), 3.5, L.z(9) + 0.12, { w: 4.4, h: 1.1, opts: o, emissive: 0.9 });
+      D.mount(sg, L.x(door), L.z(9));
+      const h = D.marks.h[n]; if (h) wallSign(k, D, h, name, { up: 3, w: 3.4, h: 0.85, opts: o });
     });
+    // BOXING GLOVES: racks of gloves, hanging in pairs
+    each(D, 'R', (m) => {
+      k.box(1.6, 0.06, 0.06, mat(0xc0c4cc, { metalness: 0.8, roughness: 0.2 }), m.x, 1.5, m.z, { collide: false });
+      for (const dx of [-0.7, 0.7]) k.box(0.06, 1.5, 0.06, mat(0xc0c4cc, { metalness: 0.8 }), m.x + dx, 0, m.z, { collide: false });
+      for (let n = 0; n < 6; n++) k.sphere(0.13, mat([0xb01010, 0x1a1a1a, 0x2050c0][n % 3], { roughness: 0.4 }), m.x - 0.6 + n * 0.24, 1.25, m.z + (n % 2 ? 0.08 : -0.08)).scale.set(0.9, 1.2, 0.8);
+      k.collider(m.x - 0.8, m.x + 0.8, m.z - 0.3, m.z + 0.3);
+    });
+    // SOCKS: display tables heaped with socks
+    each(D, 'q', (m, n) => {
+      k.box(1.6, 0.8, 1, mat(0xe8e0d0), m.x + 1, 0, m.z);
+      for (let s = 0; s < 10; s++) k.box(0.3, 0.08, 0.14, mat([0xc01818, 0x20a040, 0xf0f0f0, 0x8a2ab0, 0xd9a441][(s + n) % 5]), m.x + 0.4 + (s % 5) * 0.28, 0.8 + Math.floor(s / 5) * 0.08, m.z - 0.2 + (s % 3) * 0.16, { collide: false, rotY: s });
+    });
+    // tables with chairs (sandwich shop, food court)
+    each(D, 'y', (m) => {
+      k.cyl(0.6, 0.6, 0.06, mat(0xe8e0d0), m.x, 0.75, m.z, { collide: false });
+      k.cyl(0.06, 0.06, 0.75, mat(0x888888, { metalness: 0.6 }), m.x, 0, m.z);
+      for (let c = 0; c < 4; c++) { const a = c * Math.PI / 2 + 0.4; k.box(0.45, 0.45, 0.45, mat(0xc8402a), m.x + Math.cos(a) * 0.95, 0, m.z + Math.sin(a) * 0.95, { collide: false, rotY: a }); }
+      k.collider(m.x - 0.7, m.x + 0.7, m.z - 0.7, m.z + 0.7);
+    });
+    // RETURNS: mountains of returned presents behind the desk
+    each(D, 'j', (m) => { for (let n = 0; n < 9; n++) present(k, m.x - 0.8 + (n % 3) * 0.7, m.z - 0.5 + Math.floor(n / 3) * 0.5, 0.5 + (n % 2) * 0.2, [0xb01818, 0x2050c0, 0x20a040, 0xd9a441][n % 4]); k.collider(m.x - 1.1, m.x + 1.1, m.z - 0.8, m.z + 0.8); });
+    // food court stalls: a lit sign over each counter
+    const stalls = [['MEATBALL', 'HUT'], ['GLÖGG', 'ON TAP'], ['DEEP FRIED', 'ANYTHING']];
+    each(D, 'H', (m, n) => k.sign(stalls[n % 3], m.x + 1, 3, m.z + 1.6, { w: 3, h: 0.9, rotY: Math.PI, opts: SIGN(['#a01818', '#4a0a2a', '#d07010'][n % 3], '#fff', '#fc0'), emissive: 1 }));
+    // the atrium: trees, benches, and a big banner
     each(D, 'x', (m) => xmasTree(k, m.x, m.z, 1.4));
     each(D, 'b', (m) => { k.box(2, 0.45, 0.6, mat(0x6a4a2a), m.x, 0, m.z); k.box(2, 0.5, 0.1, mat(0x6a4a2a), m.x, 0.45, m.z - 0.28, { collide: false }); });
-    const L = D;
-    wallSign(k, D, { i: 2, j: 1 }, ["IT'S THE JOY OF GIVING!", 'EVERYONE GETS A PUNCH IN THE FACE'], { up: 3, w: 6, h: 0.9, opts: { drip: true }, emissive: 1 });
-    wallSign(k, D, { i: 14, j: 10 }, ['MEGAMART', 'BLACK FRIDAY NEVER ENDS'], { up: 3, w: 5, h: 1, opts: SIGN('#ff0', '#a00') });
-    // carts all over the store, some tipped over
-    const cartSpots = [[16, 11], [23, 11], [18, 19], [27, 19], [35, 18], [13, 23], [37, 25], [24, 25], [31, 25], [44, 10]];
+    wallSign(k, D, { i: 4, j: 10 }, ["IT'S THE JOY OF GIVING!", 'EVERYONE GETS A PUNCH IN THE FACE'], { up: 3.2, w: 6, h: 0.9, opts: { drip: true }, emissive: 1 });
+    // the glögg fountain in the middle of the concourse
+    each(D, 'F', (m) => {
+      k.cyl(2.2, 2.4, 0.6, mat(0xd0ccc4), m.x, 0, m.z, { seg: 16 });
+      const pool = k.cyl(2, 2, 0.05, new THREE.MeshStandardMaterial({ color: 0x6a0a1a, roughness: 0.1, metalness: 0.2 }), m.x, 0.56, m.z, { seg: 16, collide: false });
+      k.cyl(0.25, 0.35, 1.8, mat(0xd0ccc4), m.x, 0.6, m.z, { collide: false });
+      k.cyl(0.9, 0.5, 0.25, mat(0xd0ccc4), m.x, 2.3, m.z, { seg: 12, collide: false });
+      const spout = k.cone(0.35, 0.9, new THREE.MeshStandardMaterial({ color: 0x8a1020, roughness: 0.1, transparent: true, opacity: 0.8 }), m.x, 2.9, m.z);
+      k.update((dt, t) => { spout.scale.y = 1 + Math.sin(t * 6) * 0.1; pool.material.color.setHSL(0.98, 0.8, 0.2 + 0.03 * Math.sin(t * 2)); });
+      k.sign(['GLÖGG FOUNTAIN', 'DO NOT DRINK. (EVERYONE DRINKS)'], m.x, 1.1, m.z + 2.45, { w: 2.6, h: 0.5, opts: SIGN('#fff', '#600'), emissive: 0.3 });
+    });
+    // the escalator to the upper floor, which is closed
+    each(D, 'E', (m) => {
+      const g = new THREE.Group(); g.position.set(m.x, 0, m.z);
+      const run = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.3, 1.4), mat(0x5a5a64, { metalness: 0.5 })); run.position.set(0, 1.8, 0); run.rotation.z = Math.atan2(3.6, 6.4 - 1); g.add(run);
+      for (const dz of [-0.75, 0.75]) { const rail = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.9, 0.1), mat(0x1a1a1a)); rail.position.set(0, 2.3, dz); rail.rotation.z = run.rotation.z; g.add(rail); }
+      const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 3.4), mat(0xd0ccc4)); top.position.set(3.9, 3.6, 0); g.add(top);
+      g.traverse((o) => { o.castShadow = true; }); k.add(g);
+      k.collider(m.x - 3.2, m.x + 5.1, m.z - 0.8, m.z + 0.8);
+      const tape = k.box(0.05, 0.08, 1.4, mat(0xf0d020), m.x - 3.1, 0.9, m.z, { collide: false }); void tape;
+      k.sign(['OUT OF ORDER', 'SINCE 1997'], m.x - 3.15, 1.4, m.z, { w: 1.4, h: 0.6, rotY: -Math.PI / 2, opts: SIGN('#f0d020', '#000', '#000'), emissive: 0.3 });
+    });
+    wallSign(k, D, { i: 28, j: 20 }, ['MEGAMART', 'BLACK FRIDAY NEVER ENDS'], { up: 2.8, w: 5, h: 1, opts: SIGN('#ff0', '#a00') });
+    const big = k.sign(['MEGAMART'], L.x(36), 3.7, L.z(19) - 0.15, { w: 7, h: 1, rotY: Math.PI, opts: SIGN('#ff0', '#a00'), emissive: 1 });
+    D.mount(big, L.x(36), L.z(19));
+    // carts all over the place, some tipped over
+    const cartSpots = [[33, 20], [40, 22], [30, 26], [38, 26], [44, 24], [27, 29], [20, 12], [12, 22], [8, 14], [43, 13]];
     cartSpots.forEach(([i, j], n) => { if (L.open(i, j)) cart(k, L.x(i) + 0.3, L.z(j) - 0.2, n * 1.3, n % 3 === 0); });
-    for (const [i, j, r] of [[20, 12, 0.4], [33, 22, 1], [46, 21, 2], [6, 13, 0]]) k.decal(stainTex('blood'), 1.8, 1.8, L.x(i), L.z(j), { rot: r });
+    for (const [i, j, r] of [[20, 13, 0.4], [33, 24, 1], [51, 19, 2], [6, 16, 0], [15, 26, 1.3]]) k.decal(stainTex('blood'), 1.8, 1.8, L.x(i), L.z(j), { rot: r });
     // Santa's grotto: throne, reindeer, presents, and Santa passed out next to it
     each(D, 'g', (m) => {
       k.box(3, 0.5, 2, mat(0x6a0a0a), m.x, 0, m.z + 0.3);
@@ -73,18 +135,21 @@ export const mall = dungeonZone({
       [[-1.2, -1.4, 0xb01818], [1.2, -1.3, 0x2050c0], [0, -1.8, 0x20a040], [2.2, -1.6, 0xd9a441]].forEach(([dx, dz, c]) => present(k, m.x + dx, m.z + dz, 0.6, c));
       k.light(0xff3040, 5, m.x, 3, m.z - 1, { distance: 10, flicker: 0.2 });
     });
+    wallSign(k, D, { i: 50, j: 5 }, ["SANTA'S GROTTO", 'QUEUE HERE. FOREVER.'], { up: 3, w: 4, opts: SIGN('#7a0a12', '#fff', '#d9a441') });
     each(D, 'r', (m) => figure(k, m.x, m.z, { body: 0x8a5a2a, s: 1.2, eyes: glow(0xff2000, 3), hat: 0x5a3a1a }));
-    k.ambient(0xfff0e0, 0x403020, 0.55);
-    k.sun(0xfff4e0, 0.35, [5, 16, 8]);
+    k.ambient(0xfff4e8, 0x403830, 0.7);
+    k.sun(0xfff4e0, 0.4, [5, 16, 8]);
     return k.finish();
   },
 });
 
-// ---------- Track 3: Baste the Beast (mom's kitchen, and what's behind it) ----------
+// ---------- Track 3: Baste the Beast (mom's kitchen, and what's behind the oven door) ----------
+// A real house: kitchen, pantry, larder, the dining room with the julbord, the laundry. Then the oven,
+// which is much bigger on the inside.
 export const kitchen = dungeonZone({
   id: 'kitchen', name: "Mom's Kitchen", track: { n: 3, title: 'Baste the Beast' },
-  map: MAPS.kitchen, lootId: 'pan',
-  walls: { '#': {}, '=': {}, c: {}, o: {}, a: {} },
+  map: MAPS.kitchen, floorMap: MAPS.kitchenFloors, lootId: 'pan',
+  walls: { '#': {}, '%': {}, '=': {}, c: {}, J: {}, M: {}, X: {}, r: {}, a: {} },
   monsters: [['turkey', 5], ['gravy', 5], ['ham', 3]], champion: { type: 'beast', name: 'THE BEAST (Basted)' },
   tagline: 'Preheat. The oven. NOW!',
   bg: 0x030100,
@@ -95,54 +160,104 @@ export const kitchen = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: () => tileTex('#e8e0d0', '#7a1010', 6), doors: this.doors, torch: { color: 0xffe0b0, intensity: 4 },
+      floor: () => tileTex('#e8e0d0', '#7a1010', 6), doors: this.doors,
+      torch: { color: 0xffd8a0, intensity: 4, style: 'sconce', rooms: { h: { style: 'coil', color: 0xff3a00 } } },
+      floors: {
+        k: { tex: () => tileTex('#e8e0d0', '#7a1010', 6), tile: 4 },
+        w: { tex: () => woodTex('#7a5a3a'), tile: 3 },
+        c: { tex: () => stoneTex('#6a6260'), tile: 4 },
+        p: { tex: () => woodTex('#8a5a2a'), tile: 2.5 },
+        l: { tex: () => linoTex('#b8c0a0'), tile: 4 },
+        h: { tex: grateTex, tile: 4, rough: 0.6, metal: 0.2 },
+      },
       walls: {
-        '#': { tex: () => tileTex('#f0ece0', '#e0dccc', 12), h: 3.4, cap: 0x7a1010 },
-        '=': { tex: jarShelfTex, h: 2.6, t: 0.9, tile: 2, cap: 0x4a3020 }, // pantry shelves of herring and jam
-        c: { tex: () => woodTex('#6a5a4a'), h: 1, t: 1.4, low: 0.6, cap: 0xe8e0d0 }, // counters
-        o: { color: 0x2a2a2a, metal: 0.5, rough: 0.5, h: 2.8, t: 1.8, low: 0.8, cap: 0x111111 }, // THE oven
+        '#': { tex: () => tileTex('#f0ece0', '#e0dccc', 12), h: 3.2, cap: 0x7a1010 },
+        '%': { tex: () => wallpaperTex('#7a2a22', '#6a221c', '#d9a441'), h: 3.2, cap: 0x3a1a10 }, // mom's best wallpaper
+        '=': { tex: jarShelfTex, h: 2.4, t: 0.9, tile: 2, cap: 0x4a3020 }, // pantry shelves of herring and jam
+        c: { tex: () => woodTex('#6a5a4a'), h: 0.95, t: 1.4, low: 0.6, cap: 0xe8e0d0 }, // counters
+        J: { tex: () => plainTex('#f4efe6', 0.03), h: 0.8, t: 1.6, low: 0.6, cap: 0xf8f4ec }, // the julbord, white tablecloth
+        M: { tex: () => plainTex('#f0f0f0', 0.04), h: 1, t: 1.3, low: 0.6, cap: 0xe0e0e0 }, // washing machines
+        X: { color: 0x1a1414, metal: 0.6, rough: 0.35, h: 4.5, cap: 0x0a0808 }, // oven walls, black enamel
+        r: { color: 0x8a8a90, metal: 0.8, rough: 0.3, h: 0.5, t: 1.6, low: 0.8, cap: 0x5a2a10 }, // roasting trays
         a: { color: 0x3a1a0a, h: 0.9, t: 1.8, low: 0.6, cap: 0xf4efe6 }, // altar table
       },
     });
     const at = (ch) => D.mark(ch);
-    // grandma's ghost screaming BUTTER
+    // ---- the kitchen ----
     const gm = at('G');
     const ghost = figure(k, gm.x, gm.z, { body: 0xffffff, s: 1.1, eyes: glow(0x60ffff, 3) });
     ghost.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; o.material.emissive = new THREE.Color(0x406060); } });
     k.colliders.pop();
     k.update((dt, t) => { ghost.position.y = 0.3 + Math.sin(t * 1.7) * 0.2; ghost.rotation.y = Math.sin(t * 0.6); });
     k.sign(['BUTTER!', 'MORE! MORE!'], gm.x, 2.9, gm.z, { w: 1.6, h: 0.7, opts: { bg: null, border: null, fg: '#bff' }, emissive: 1 });
-    wallSign(k, D, { i: 2, j: 1 }, ['WIPE YOUR FEET', 'OR DIE'], { opts: SIGN('#fff', '#7a1010') });
-    each(D, 's', (m) => { for (let n = 0; n < 4; n++) { k.cyl(0.5, 0.45, 0.55, mat(0x3a3a3a, { metalness: 0.6 }), m.x - 1.5 + n * 1.1, 0, m.z - 0.3 + (n % 2) * 0.6); } });
-    // pots of meatballs on the counters
-    for (const [i, j] of [[4, 2], [10, 2], [4, 6], [10, 7]]) {
-      k.cyl(0.4, 0.35, 0.4, mat(0x3a3a3a, { metalness: 0.6 }), L.x(i), 1, L.z(j), { collide: false });
-      for (let n = 0; n < 5; n++) k.sphere(0.12, mat(0x6a3a1a), L.x(i) + Math.cos(n) * 0.2, 1.45, L.z(j) + Math.sin(n) * 0.2);
-    }
-    // larder: hams on hooks, swinging
+    wallSign(k, D, { i: 2, j: 1 }, ['WIPE YOUR FEET', 'OR DIE'], { up: 2.2, w: 2, h: 0.6, opts: SIGN('#fff', '#7a1010') });
+    // the stove: four rings glowing, a pot of meatballs on the boil
+    each(D, 's', (m) => {
+      k.box(1.8, 0.95, 1.4, mat(0xe8e8e8), m.x, 0, m.z - 0.2);
+      for (const [dx, dz] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.1], [0.4, 0.1]]) k.cyl(0.25, 0.25, 0.02, glow(0xff3a00, 1.2), m.x + dx, 0.96, m.z + dz, { collide: false, shadow: false });
+      k.cyl(0.35, 0.3, 0.4, mat(0x3a3a3a, { metalness: 0.6 }), m.x - 0.4, 0.98, m.z - 0.4, { collide: false });
+      for (let n = 0; n < 5; n++) k.sphere(0.1, mat(0x6a3a1a), m.x - 0.4 + Math.cos(n) * 0.15, 1.4, m.z - 0.4 + Math.sin(n) * 0.15);
+    });
+    each(D, 'S', (m) => { k.box(1.8, 0.95, 1.4, mat(0x6a5a4a), m.x, 0, m.z - 0.2); k.box(1.2, 0.05, 0.8, mat(0xc0c4cc, { metalness: 0.8, roughness: 0.2 }), m.x, 0.95, m.z - 0.2, { collide: false }); for (let n = 0; n < 5; n++) k.cyl(0.3, 0.3, 0.04, mat(0xf4efe6), m.x - 0.3, 1 + n * 0.05, m.z - 0.2, { collide: false }); });
+    each(D, 'F', (m) => { const f = k.box(1.2, 2.2, 1.2, mat(0xf0f0f0), m.x + 0.3, 0, m.z); k.occluder(f); k.box(0.05, 0.6, 0.05, mat(0x888888), m.x - 0.32, 1.2, m.z + 0.3, { collide: false }); });
+    for (const [i, j] of [[5, 4], [7, 5]]) { k.cyl(0.4, 0.35, 0.4, mat(0x3a3a3a, { metalness: 0.6 }), L.x(i), 0.95, L.z(j), { collide: false }); for (let n = 0; n < 5; n++) k.sphere(0.12, mat(0x6a3a1a), L.x(i) + Math.cos(n) * 0.2, 1.4, L.z(j) + Math.sin(n) * 0.2); }
+    // ---- the larder: hams on hooks, swinging ----
     each(D, 'h', (m, n) => {
       k.box(0.04, 1.2, 0.04, mat(0x555555), m.x, 1.9, m.z, { collide: false });
       const ham = k.sphere(0.45, mat(0xb05a3a, { roughness: 0.4 }), m.x, 1.6, m.z); ham.scale.set(0.8, 1.2, 0.8);
       k.update((dt, t) => { ham.rotation.z = Math.sin(t * 1.2 + n) * 0.12; });
     });
-    wallSign(k, D, { i: 33, j: 1 }, ['HAM HAM HAM', 'HAM HAM HAM'], { opts: SIGN('#300', '#f86') });
-    // gravy floods
-    for (const [i, j, s] of [[9, 19, 6], [33, 6, 4], [26, 4, 3], [12, 24, 4]]) k.decal(stainTex('gravy'), s, s, L.x(i), L.z(j), { rot: i });
-    // the Hell Oven, roaring
-    const om = L.centreOf('o');
-    const door = k.box(2.2, 1.3, 0.1, glow(0xff4a00, 2.5), om.x, 0.5, om.z + 0.92, { collide: false, shadow: false });
-    k.update((dt, t) => { door.material.emissiveIntensity = 2 + Math.sin(t * 7) * 0.8; });
-    k.sign(['200°', 'THE OVEN HOWLS'], om.x, 3.4, om.z + 0.92, { w: 2.4, h: 0.6, opts: SIGN('#000', '#ff6a10') });
-    k.light(0xff5010, 9, om.x, 1.3, om.z + 2.2, { distance: 12, flicker: 0.5 });
+    wallSign(k, D, { i: 22, j: 1 }, ['HAM HAM HAM', 'HAM HAM HAM'], { opts: SIGN('#300', '#f86') });
+    // ---- the dining room: the julbord, laid for a family that will never come ----
+    const table = L.cellsOf('J');
+    for (const c of table) {
+      for (const dz of [-1.25, 1.25]) { k.box(0.5, 0.45, 0.5, mat(0x4a2a14), c.x, 0, c.z + dz, { collide: false }); k.box(0.5, 0.6, 0.08, mat(0x4a2a14), c.x, 0.45, c.z + dz * 1.17, { collide: false }); }
+      k.cyl(0.22, 0.2, 0.04, mat(0xf4efe6), c.x - 0.4, 0.8, c.z - 0.45, { collide: false });
+      k.cyl(0.22, 0.2, 0.04, mat(0xf4efe6), c.x + 0.4, 0.8, c.z + 0.45, { collide: false });
+    }
+    const t0 = table[0], t1 = table[table.length - 1], tm = (t0.x + t1.x) / 2;
+    const roast = k.sphere(0.5, mat(0xa0481a, { roughness: 0.4 }), tm, 1.05, t0.z); roast.scale.set(1.4, 0.7, 0.9);
+    k.box(1.6, 0.05, 0.9, mat(0xc0c4cc, { metalness: 0.7 }), tm, 0.8, t0.z, { collide: false });
+    for (let n = 0; n < 6; n++) { const x = t0.x + 1 + n * ((t1.x - t0.x - 2) / 5); k.sphere(0.18, mat([0x7a1010, 0xd9a441, 0x6a3a1a][n % 3]), x, 0.9, t0.z + (n % 2 ? 0.3 : -0.3)); candle(k, x + 0.3, 0.8, t0.z, n % 2 === 0); }
+    k.decal(stainTex('glogg'), 2, 2, L.x(21), L.z(12), { rot: 1 });
+    each(D, 'x', (m) => xmasTree(k, m.x, m.z, 1.2));
+    each(D, 'd', (m) => { k.box(2.4, 1, 0.8, mat(0x5a3418), m.x + 1, 0, m.z - 0.4); k.picture(momPortraitTex(), m.x + 1, 2.1, L.z(5) + 0.45, 1.2, 1.5); });
+    wallSign(k, D, { i: 20, j: 6 }, ['GOD JUL', 'EAT. OR ELSE.'], { up: 2.4, w: 2.6, h: 0.7, opts: { bg: '#f4efe6', fg: '#7a1010', border: '#d9a441', font: 'Georgia, serif' } });
+    // ---- the laundry: drying racks of laundry nobody wanted to touch ----
+    each(D, 'D', (m, n) => {
+      for (const dx of [-0.8, 0.8]) k.box(0.05, 1.5, 0.05, mat(0xc0c4cc, { metalness: 0.7 }), m.x + dx, 0, m.z, { collide: false });
+      k.box(1.7, 0.04, 0.04, mat(0xc0c4cc, { metalness: 0.7 }), m.x, 1.5, m.z, { collide: false });
+      for (let s = 0; s < 4; s++) k.box(0.36, 0.6 + (s % 2) * 0.2, 0.03, mat([0xf0f0f0, 0xb01818, 0x2050c0, 0xe8d8a0][(s + n) % 4]), m.x - 0.6 + s * 0.4, 0.95 - (s % 2) * 0.2, m.z, { collide: false });
+      k.collider(m.x - 0.9, m.x + 0.9, m.z - 0.2, m.z + 0.2);
+    });
+    for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) if (L.get(i, j) === 'M') {
+      k.cyl(0.32, 0.32, 0.05, mat(0x223040, { roughness: 0.1 }), L.x(i) + 0.66, 0.55, L.z(j), { collide: false }).rotation.z = Math.PI / 2;
+    }
+    k.decal(stainTex('gravy'), 3, 3, L.x(6), L.z(15), { rot: 2 });
+    // ---- the oven door, hanging open, and the oven beyond ----
+    const od = at('O');
+    const dx0 = L.x(19) - 1, dz0 = L.z(15);
+    const door = k.box(4, 3.2, 0.25, mat(0x1a1a1a, { metalness: 0.6, roughness: 0.3 }), dx0 - 2.1, 0, dz0 + 0.5, { collide: false, rotY: -1.2 });
+    k.box(2.6, 1.6, 0.05, new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff4a00, emissiveIntensity: 0.6, roughness: 0.1 }), dx0 - 2.1, 0.9, dz0 + 0.5, { collide: false, rotY: -1.2 });
+    void door;
+    k.sign(['200°', 'THE OVEN HOWLS'], od.x + 1, 3.9, L.z(15) - 0.45, { w: 2.6, h: 0.6, rotY: 0, opts: SIGN('#000', '#ff6a10') });
+    k.light(0xff5010, 6, od.x + 1, 1.5, od.z + 1, { distance: 10, flicker: 0.5 });
+    // roasting trays with something roasting on each
+    for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) if (L.get(i, j) === 'r' && L.get(i - 1, j) !== 'r') {
+      for (let n = 0; n < 3; n++) { const b = k.sphere(0.45, mat([0xa0481a, 0xc0803a, 0x8a3a1a][n], { roughness: 0.4 }), L.x(i) + 1 + n * 2, 0.75, L.z(j)); b.scale.set(1.3, 0.6, 0.9); }
+    }
+    for (const [i, j, s] of [[12, 26, 4], [26, 25, 5], [19, 23, 3], [9, 30, 3]]) k.decal(stainTex('gravy'), s, s, L.x(i), L.z(j), { rot: i });
     // the altar with THE HAM, behind the beast
     const am = L.centreOf('a');
     const ham = k.sphere(0.6, mat(0xb05a3a, { roughness: 0.4 }), am.x, 1.4, am.z); ham.scale.set(1.3, 0.8, 0.9);
     k.cyl(0.07, 0.07, 0.7, mat(0xf0e6d0), am.x + 0.8, 1.35, am.z, { collide: false }).rotation.z = Math.PI / 2.5;
     for (let i = 0; i < 12; i++) k.sphere(0.03, mat(0x2a1005), am.x + Math.cos(i) * 0.6, 1.55 + Math.sin(i * 3) * 0.1, am.z + Math.sin(i) * 0.4);
-    for (const dx of [-1.3, 1.3]) for (const dz of [-0.5, 0.5]) candle(k, am.x + dx, 0.9, am.z + dz, dx < 0 && dz > 0);
+    for (const dx of [-2.6, 2.6]) for (const dz of [-0.5, 0.5]) candle(k, am.x + dx, 0.9, am.z + dz, dx < 0 && dz > 0);
     k.update((dt, t) => { ham.rotation.y = Math.sin(t * 0.5) * 0.15; ham.position.y = 1.4 + Math.sin(t * 2) * 0.03; });
-    k.sign(['KNEEL TO THE HAM', 'I AM ITS PRIEST'], am.x, 2.4, am.z + 1.2, { w: 2.6, h: 0.8, opts: { drip: true } });
-    k.ambient(0xffd0b0, 0x200800, 0.45);
+    k.sign(['KNEEL TO THE HAM', 'I AM ITS PRIEST'], am.x, 2.4, am.z - 1.2, { w: 2.6, h: 0.8, opts: { drip: true } });
+    k.light(0xff3a00, 8, am.x, 3, am.z - 4, { distance: 16, flicker: 0.3 });
+    for (const [i, j] of [[12, 24], [28, 24], [12, 29], [28, 29]]) k.light(0xff6a20, 7, L.x(i), 3, L.z(j), { distance: 14, flicker: 0.2 }); // the oven's own glow
+    k.ambient(0xffd0b0, 0x200800, 0.5);
     k.sun(0xffe0c0, 0.3, [4, 12, 8]);
     return k.finish();
   },
@@ -151,8 +266,8 @@ export const kitchen = dungeonZone({
 // ---------- Track 4: Merry or Else (Gingerdread Bakery) ----------
 export const bakery = dungeonZone({
   id: 'bakery', name: 'Gingerdread Bakery', track: { n: 4, title: 'Merry or Else' },
-  map: MAPS.bakery, lootId: 'gingerclub',
-  walls: { '#': {}, o: {}, f: {}, k: {}, _: {}, c: {} },
+  map: MAPS.bakery, floorMap: MAPS.bakeryFloors, lootId: 'gingerclub',
+  walls: { '#': {}, o: {}, f: {}, k: {}, _: {}, c: {}, '=': {} },
   monsters: [['gingerninja', 5], ['gingerbunny', 4], ['gumdrop', 5]], champion: { type: 'muffinking', name: 'The Muffin King' },
   tagline: 'Forty thousand gingerbread men know my name.',
   bg: 0x050302,
@@ -163,9 +278,17 @@ export const bakery = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: () => tileTex('#f4c0d0', '#fff4f0', 8), doors: this.doors, torch: { color: 0xffb060 },
+      floor: () => tileTex('#f4c0d0', '#fff4f0', 8), doors: this.doors,
+      torch: { color: 0xfff0d8, intensity: 4, style: 'fluoro', rooms: { '.': { style: 'sconce', color: 0xff90b0 }, d: { style: 'bulb', color: 0xffc080 } } },
+      floors: {
+        a: { tex: () => tileTex('#f4c0d0', '#fff4f0', 8), tile: 4 },
+        b: { tex: () => tileTex('#c8c8c0', '#b8b8b0', 8), tile: 4 },
+        c: { tex: () => plainTex('#8a8680', 0.12), tile: 4 },
+        d: { tex: () => woodTex('#a07850'), tile: 3 },
+      },
       walls: {
         '#': { tex: gingerTex, h: 3.4, cap: 0xfff6ec, tile: 4 },
+        '=': { tex: rackTex, h: 2.8, t: 1.1, low: 0.45, tile: 2, cap: 0x2a5aa0 }, // pallet racking, flour and sugar
         o: { color: 0x5a3a2a, h: 2.6, t: 1.6, low: 0.7, cap: 0x2a1a10 }, // ovens
         f: { tex: sackTex, h: 1.7, t: 1.5, low: 0.5, tile: 1.6, cap: 0xf4f0e8 }, // flour sacks
         k: { tex: () => plainTex('#f4efe6', 0.05), h: 1.1, t: 1.2, low: 0.6, cap: 0xffd0e0 }, // display cases
@@ -193,7 +316,7 @@ export const bakery = dungeonZone({
     }
     each(D, 's', (m) => wallSign(k, D, m, ['MERRY', 'OR ELSE'], { w: 3, h: 1.1, opts: { bg: '#fff6ec', fg: '#a00', border: '#a00', drip: true } }));
     wallSign(k, D, { i: 20, j: 1 }, ['40,000 BAKED', 'ICED WITH TEETH'], { up: 3.1, w: 3, opts: SIGN('#300', '#ffd0e0') });
-    wallSign(k, D, { i: 14, j: 15 }, ['FLOUR STORE', 'MIND THE CRUSH'], { up: 2.6, opts: SIGN('#fff', '#a52') });
+    wallSign(k, D, { i: 20, j: 15 }, ['STOREROOM', 'MIND THE CRUSH'], { up: 2.6, opts: SIGN('#fff', '#a52') });
     // proofing rooms: lumps of rising dough that breathe
     each(D, 'D', (m) => {
       const b = k.sphere(0.9, mat(0xf0d8b0, { roughness: 1 }), m.x, 0.4, m.z, { collide: true }); b.scale.y = 0.6;
@@ -291,7 +414,7 @@ export const dungeon = dungeonZone({
 // ---------- Track 6: Jingle Bells, Death Awaits (tunnels beneath the floor) ----------
 export const basement = dungeonZone({
   id: 'basement', name: 'Beneath the Fucking Floor', track: { n: 6, title: 'Jingle Bells, Death Awaits' },
-  map: MAPS.basement, lootId: 'flail',
+  map: MAPS.basement, floorMap: MAPS.basementFloors, lootId: 'flail',
   walls: { '#': {}, r: {} },
   monsters: [['halfelf', 6], ['floorthing', 3], ['pastghost', 4]], champion: { type: 'futureghost', name: 'Ghost of Christmas Yet To Come' },
   tagline: 'Not a creature was stirring. Except something beneath the fucking floor.',
@@ -304,7 +427,13 @@ export const basement = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: () => stoneTex('#2a2224'), doors: this.doors, torch: { color: 0xff5a20, intensity: 4.5, distance: 8 },
+      floor: () => stoneTex('#2a2224'), doors: this.doors,
+      torch: { color: 0xff5a20, intensity: 4.5, distance: 8, rooms: { e: { style: 'bulb', color: 0xffc070 }, c: { style: 'bulb', color: 0xffc070 }, k: { style: 'bulb', color: 0xffb060 } } },
+      floors: {
+        e: { tex: () => plainTex('#3a2a1c', 0.2), tile: 3 },
+        c: { tex: () => plainTex('#5a5654', 0.15), tile: 4 },
+        k: { tex: () => plainTex('#1a1818', 0.25), tile: 3 },
+      },
       walls: {
         '#': { tex: () => stoneTex('#8a7a7c'), h: 3, cap: 0x2a2222 },
         r: { tex: () => woodTex('#4a3a2a'), h: 1.1, t: 1.4, low: 0.5, cap: 0x3a2a10 }, // root crates
@@ -350,8 +479,8 @@ export const basement = dungeonZone({
 // ---------- Track 7: Wheels of Yule (Sunset Pines Retirement Home) ----------
 export const retirement = dungeonZone({
   id: 'retirement', name: 'Sunset Pines Retirement Home', track: { n: 7, title: 'Wheels of Yule' },
-  map: MAPS.retirement, lootId: 'zimmer',
-  walls: { '#': {}, k: {} },
+  map: MAPS.retirement, floorMap: MAPS.retirementFloors, lootId: 'zimmer',
+  walls: { '#': {}, k: {}, Z: {} },
   monsters: [['nana', 5], ['grandpa', 4], ['nanacat', 5], ['bingo', 3]], champion: { type: 'jenkins', name: 'Old Man Jenkins, Wheels of Yule' },
   tagline: "Come here, you little brats. Grandpa's got something for you.",
   bg: 0x030503,
@@ -361,10 +490,21 @@ export const retirement = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: () => tileTex('#b8c8a8', '#a8b898', 10), doors: this.doors, torch: { color: 0xd0ffd0, intensity: 3.5 },
+      floor: () => tileTex('#b8c8a8', '#a8b898', 10), doors: this.doors,
+      torch: { color: 0xe0ffe8, intensity: 3.5, style: 'fluoro', rooms: { g: { style: 'bulb', color: 0xffc070 }, r: { style: 'sconce', color: 0xffd8a0 } } },
+      floors: {
+        a: { tex: () => linoTex('#b8c8a8'), tile: 4 },
+        c: { tex: () => rugTex('#5a6a4a', '#6a7a5a', '#8a7a4a'), tile: 3 },
+        r: { tex: () => linoTex('#c8c0a8'), tile: 4 },
+        d: { tex: () => rugTex('#7a5a3a', '#8a6a4a', '#c8a870'), tile: 3 },
+        w: { tex: () => woodTex('#8a6a4a'), tile: 3 },
+        b: { tex: () => tileTex('#c8b8a0', '#a83a3a', 8), tile: 4 },
+        g: { tex: () => plainTex('#6a6864', 0.15), tile: 4 },
+      },
       walls: {
         '#': { tex: () => wallpaperTex('#c8b890', '#b8a880', '#8a6a4a'), h: 3, cap: 0x6a5a3a },
         k: { tex: () => plainTex('#e8e0d0', 0.06), h: 0.8, t: 1.3, low: 0.5, cap: 0xf0ece0 }, // dining tables
+        Z: { tex: () => brickTex('#7a4a3a', '#8a8278'), h: 3.4, cap: 0x3a2a20 }, // Jenkins' garage, bare brick
       },
     });
     each(D, 'k', () => {});
@@ -414,8 +554,8 @@ export const retirement = dungeonZone({
 // ---------- Track 8: Hoarfrost (the neighbour's freezer house, upstairs) ----------
 export const hoarfrost = dungeonZone({
   id: 'hoarfrost', name: "The Neighbour's Freezer House", track: { n: 8, title: 'Hoarfrost' },
-  map: MAPS.hoarfrost, lootId: 'reindeer',
-  walls: { '#': {}, c: {}, z: {} },
+  map: MAPS.hoarfrost, floorMap: MAPS.hoarfrostFloors, lootId: 'reindeer',
+  walls: { '%': {}, H: {}, c: {}, z: {} },
   monsters: [['yeti', 2], ['frostwolf', 4], ['feralreindeer', 2]],
   tagline: 'I was lonely. It was snowing. I own a cursed hat.',
   bg: 0x0a1420, fog: [0x8ab0d0, 30, 60],
@@ -426,9 +566,16 @@ export const hoarfrost = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: iceTex, doors: this.doors, torch: { color: 0x80d0ff, intensity: 4 },
+      floor: iceTex, doors: this.doors, torch: { color: 0xc8e8ff, intensity: 4, style: 'sconce', rooms: { g: { style: 'ice', color: 0x60c0ff } } },
+      floors: {
+        w: { tex: () => woodTex('#7a6a5a'), color: 0xd8e8f8, tile: 3 },
+        r: { tex: () => rugTex('#5a6a5a', '#6a7a6a', '#c8d8e0'), color: 0xd8e8f8, tile: 3 },
+        k: { tex: () => linoTex('#c8d0d8'), tile: 4 },
+        g: { tex: snowTex, tile: 6 },
+      },
       walls: {
-        '#': { tex: iceTex, h: 3.2, cap: 0xe8f6ff, rough: 0.3 },
+        '%': { tex: () => frostedTex(), h: 3.2, cap: 0xf4faff }, // the house: wallpaper under frost
+        H: { tex: hedgeTex, h: 2.4, t: 1.2, low: 0.5, tile: 2, cap: 0xf4f8fc }, // snowed-over hedges round the yard
         c: { tex: () => woodTex('#5a4a3a'), h: 1, t: 1.2, low: 0.5, cap: 0xe8f6ff }, // frozen furniture
         z: { color: 0xf0f4f8, h: 1, t: 1.3, low: 0.6, cap: 0xd0e8f8 }, // chest freezers
       },
@@ -438,6 +585,20 @@ export const hoarfrost = dungeonZone({
     snowman(k, f.x, f.z, 1.25, { evil: true });
     k.sign(['FROSTY', 'MY BOYFRIEND MADE OF SLEET'], f.x, 3.4, f.z, { w: 2.8, h: 0.7, opts: { bg: null, border: null, fg: '#e8f8ff', glow: '#4af' }, emissive: 1 });
     each(D, 'y', (m) => { for (let i = 0; i < 6; i++) snowman(k, m.x - 1.4 + (i % 3) * 1.1, m.z - 0.5 + Math.floor(i / 3) * 1.1, 0.35, { evil: i % 4 === 0 }); });
+    // the living room, as she left it: sofa, telly, frozen solid
+    each(D, 'o', (m) => {
+      k.box(3, 0.5, 1.1, mat(0x5a6a7a), m.x + 1, 0, m.z); k.box(3, 0.6, 0.3, mat(0x5a6a7a), m.x + 1, 0.5, m.z + 0.45, { collide: false });
+      for (const dx of [-0.2, 2.2]) k.box(0.3, 0.75, 1.1, mat(0x4a5a6a), m.x + dx, 0, m.z, { collide: false });
+      k.box(3.1, 0.06, 1.2, mat(0xf4faff), m.x + 1, 1.11, m.z, { collide: false }); // snow on it
+    });
+    each(D, 'v', (m) => {
+      k.box(2, 0.6, 0.6, mat(0x4a3a2a), m.x, 0, m.z - 0.2);
+      const scr = k.picture(screenTex(['THE WEATHER', '-40 AND FALLING']), m.x, 1.25, m.z + 0.12, 1.4, 0.8);
+      scr.material.emissive = new THREE.Color(0xffffff); scr.material.emissiveMap = scr.material.map; scr.material.emissiveIntensity = 0.7;
+      k.box(1.5, 0.9, 0.12, mat(0x111111), m.x, 0.8, m.z + 0.02, { collide: false });
+    });
+    // snow drifts blown in along the walls, icicles off the ceiling line
+    for (const [i, j, w] of [[2, 1, 3], [8, 8, 2.5], [14, 9, 3], [22, 1, 2.5], [37, 2, 3], [26, 11, 3]]) k.decal(snowTex(), w * 1.6, w, L.x(i), L.z(j), { rot: i, opacity: 0.85 });
     // freezers full of peas (and him)
     for (const [i, j] of [[28, 3], [33, 9]]) for (let n = 0; n < 15; n++) k.sphere(0.06, mat(0x40a030), L.x(i) + (n % 5) * 0.25, 1.02, L.z(j) - 0.2 + Math.floor(n / 5) * 0.2);
     k.box(2.4, 0.08, 1.2, mat(0xd0e8f8), L.x(28) + 1, 1.4, L.z(3) - 0.6, { collide: false }).rotation.x = -1.1;
@@ -470,7 +631,7 @@ export const freezer = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: iceTex, floorColor: 0xc0d8f0, doors: this.doors, torch: { color: 0x60c0ff, intensity: 5 },
+      floor: iceTex, floorColor: 0xc0d8f0, doors: this.doors, torch: { color: 0x60c0ff, intensity: 5, style: 'ice' },
       walls: {
         '#': { tex: iceTex, color: 0x9ab8d8, h: 3.6, rough: 0.25, cap: 0x2a4a6a },
         i: { tex: iceTex, color: 0xd8f0ff, h: 2.4, t: 1.2, low: 0.5, rough: 0.2, cap: 0xffffff }, // ice pillars
@@ -481,7 +642,8 @@ export const freezer = dungeonZone({
       const c = k.cone(0.25, 1, mat(0xe8f8ff, { roughness: 0.1 }), L.x(i) + 0.5, 2.4, L.z(j) + 0.5); c.rotation.x = Math.PI;
     }
     // the frozen lake with somebody in it
-    each(D, '~', (m, n) => { if (n % 3 === 0) k.decal(stainTex('blood'), 0.9, 0.9, m.x, m.z, { rot: n }); });
+    const lakeMat = new THREE.MeshStandardMaterial({ color: 0x1a3a5a, roughness: 0.05, metalness: 0.4 });
+    each(D, '~', (m, n) => { k.box(L.cell, 0.02, L.cell, lakeMat, m.x, 0, m.z, { collide: false, shadow: false }); if (n % 3 === 0) k.decal(stainTex('blood'), 0.9, 0.9, m.x, m.z, { rot: n, y: 0.03 }); });
     const lake = D.marks['~'][13];
     figure(k, lake.x, lake.z, { body: 0x2050a0, head: 0xc0d0e0, s: 0.9 }).position.y = -1.1; k.colliders.pop();
     // gnawed elf bones in the pens, Rudolph's nest
@@ -501,7 +663,7 @@ export const freezer = dungeonZone({
 // ---------- Track 9: Sleigh Bells of Slaughter (St. Headbang's Church, upstairs) ----------
 export const church = dungeonZone({
   id: 'church', name: "St. Headbang's Church", track: { n: 9, title: 'Sleigh Bells of Slaughter' },
-  map: MAPS.church, lootId: 'flyingv',
+  map: MAPS.church, floorMap: MAPS.churchFloors, lootId: 'flyingv',
   walls: { '#': {}, '-': {}, c: {} },
   monsters: [['choirimp', 7], ['cultist', 4], ['hellbat', 4]],
   tagline: 'The Christmas tree is now a portal to hell.',
@@ -513,7 +675,11 @@ export const church = dungeonZone({
   build() {
     const k = new ZoneKit(this), L = this.layout;
     const D = buildDungeon(k, L, {
-      floor: () => stoneTex('#4a4248'), doors: this.doors, torch: { color: 0xffa040 },
+      floor: () => stoneTex('#4a4248'), doors: this.doors, torch: { color: 0xffa040, style: 'candles' },
+      floors: {
+        c: { tex: () => marbleTex('#d8d0c8', '#b8a8a8'), tile: 4, rough: 0.4 },
+        w: { tex: () => woodTex('#5a3a22'), tile: 3 },
+      },
       walls: {
         '#': { tex: () => stoneTex('#8a8288'), h: 5, low: 0.6, cap: 0x3a383c, tile: 4 },
         '-': { tex: () => woodTex('#4a2a14'), h: 1, t: 0.7, low: 0.6, cap: 0x3a1a0a }, // pews
@@ -622,6 +788,8 @@ export const crypt = dungeonZone({
 });
 
 // ---------- textures for the dungeon walls ----------
+// shop window glass
+function glassMat() { return new THREE.MeshStandardMaterial({ color: 0xa8d0e0, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.3, depthWrite: false }); }
 function canvasMat(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -651,6 +819,17 @@ function jarShelfTex() {
         g.fillRect(x, y + 22, 22, 34); g.fillStyle = '#ddd'; g.fillRect(x + 2, y + 18, 18, 5);
       }
     }
+  });
+}
+// pallet racking: orange beams, blue uprights, sacks and boxes on every level
+function rackTex() {
+  return canvasMat(256, 256, (g, w, h) => {
+    g.fillStyle = '#1a1a1c'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 85) {
+      for (let x = 6; x < w - 30;) { const bw = 34 + Math.random() * 30; g.fillStyle = Math.random() < 0.6 ? '#e8dcc0' : '#b8905a'; g.fillRect(x, y + 30 + Math.random() * 10, bw - 4, 46); if (bw > 50) { g.fillStyle = '#a01818'; g.font = 'bold 12px Impact'; g.fillText('FLOUR', x + 6, y + 60); } x += bw; }
+      g.fillStyle = '#e07010'; g.fillRect(0, y + 76, w, 9);
+    }
+    g.fillStyle = '#2a5aa0'; g.fillRect(0, 0, 8, h); g.fillRect(w - 8, 0, 8, h);
   });
 }
 function sackTex() {

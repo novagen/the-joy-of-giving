@@ -5,74 +5,104 @@ from mapkit import Map
 
 MAPS = {}
 
-# ---------- Track 2: the MEGAMALL. Concourse, a shelf maze of a megastore, stockroom, Santa's grotto ----------
-m = Map(52, 28)
-m.room(0, 0, 10, 10)                       # atrium
-m.room(10, 0, 30, 8)                       # concourse
-m.room(30, 0, 44, 8)                       # stockroom
-m.room(12, 9, 40, 26)                      # MEGAMART floor
-m.room(40, 9, 51, 27)                      # Santa's grotto
-m.v(10, 4, 5).put(10, 4, '.').put(10, 5, '.')            # atrium -> concourse
-m.v(20, 7, 10, wide=2)                                     # concourse -> megamart
-m.put(30, 4, '..')                                         # concourse -> stockroom
-m.put(40, 11, '.')                                         # megamart -> grotto queue
-m.v(5, 10, 20).h(20, 5, 12)                                # atrium -> south corridor -> megamart
-m.put(0, 5, '1').put(36, 0, '2')
-m.put(4, 5, '@').put(2, 2, 'x').put(8, 2, 'x').put(3, 8, 'b').put(7, 8, 'b')
-m.put(13, 1, 'h').put(18, 1, 'h').put(23, 1, 'h').put(28, 1, 'h')   # shopfronts on the north wall
-m.put(15, 5, 'kk').put(25, 5, 'kk').put(20, 3, 'm')
-m.put(11, 1, 'T').put(26, 7, 'T')
-# stockroom: pallets and boxes
-m.put(32, 2, 'pp.pp.pp/........../pp.pp.pp').put(34, 6, 'm')
-m.put(41, 1, 'T')
-# megamart: checkouts, two blocks of aisles, a cross aisle with toppled stuff
-m.put(13, 11, 'kk.kk.kk...kk.kk.kk.kk.kk')
-for x in range(15, 39, 3):
-    for y in range(13, 18): m.set(x, y, '=')
-    for y in range(20, 25): m.set(x + 1 if x < 37 else x, y, '=')
-m.put(15, 13, '====').put(24, 17, '====').put(30, 13, '====').put(19, 20, '====').put(34, 20, '====')
-m.put(21, 19, 'pp').put(33, 19, 'p').put(28, 24, '=')
-m.put(17, 15, 'm').put(26, 22, 'm').put(32, 15, 'm').put(38, 22, 'm').put(14, 25, 'L')
-m.put(13, 18, 'T').put(39, 12, 't').put(13, 25, 't')
+# ---------- Track 2: the MEGAMALL. Entrance atrium, a concourse of shops you can walk into, the food court,
+# the MEGAMART with its checkouts and aisles, and Santa's grotto at the far end ----------
+# rooms: a = mall tiles, s = shop floors, f = food court, k = megamart, g = grotto carpet
+m = Map(58, 32)
+m.room(0, 9, 10, 21, floor='a')                                    # entrance atrium
+m.room(10, 9, 46, 19, floor='a')                                   # the concourse
+for x0, x1 in ((10, 18), (18, 26), (26, 34), (34, 46)):           # shop units north of the concourse
+    m.room(x0, 0, x1, 9, floor='s')
+m.room(10, 19, 26, 31, floor='f')                                  # food court
+m.room(26, 19, 46, 31, floor='k')                                  # MEGAMART
+m.room(46, 4, 57, 26, floor='g')                                   # Santa's grotto
+for y in range(11, 18): m.put(10, y, '.')                           # atrium opens onto the concourse
+# shop windows ("W") with a doorway each
+for x0, x1, door in ((10, 18, 14), (18, 26, 22), (26, 34, 30), (34, 46, 37)):
+    for x in range(x0 + 1, x1): m.put(x, 9, 'W')
+    m.put(door - 1, 9, '...')
+for x in range(11, 26): m.put(x, 19, '.')                           # food court is open to the concourse
+for x in range(27, 46): m.put(x, 19, 'W')                          # megamart glass front ...
+m.put(30, 19, '...').put(41, 19, '...')                            # ... with two entrances
+for y in range(10, 19): m.put(46, y, '.')                           # concourse runs into the grotto
+m.put(0, 15, '1').put(40, 0, '2')
+m.put(4, 15, '@').put(2, 11, 'x').put(8, 11, 'x').put(2, 19, 'x').put(8, 19, 'x')
+m.put(4, 13, 'b').put(4, 17, 'b')
+# concourse: fountain, escalator, benches, planters
+m.put(24, 14, 'F').put(36, 13, 'E').put(16, 12, 'b').put(16, 16, 'b').put(31, 12, 'b').put(31, 16, 'b')
+m.put(20, 14, 'm').put(42, 15, 'm')
+m.put(11, 10, 'T').put(28, 10, 't').put(45, 10, 'T').put(11, 18, 't')
+# shopfront signs hang inside each shop's back wall ('h'), the stock on display
+m.put(14, 1, 'h').put(22, 1, 'h').put(30, 1, 'h').put(40, 1, 'h')
+m.put(12, 2, 'RR.RR/....../RR.RR').put(12, 7, 'R.R').put(15, 6, 'm')          # BOXING GLOVES: racks
+m.put(20, 3, 'qq.qq/.....').put(19, 6, 'qq').put(24, 6, 'qq')                 # SOCKS: display tables
+m.put(27, 3, 'kkkkk').put(28, 6, 'y').put(32, 6, 'y').put(30, 7, 'm')         # KNUCKLE SANDWICH CO: counter, tables
+m.put(36, 5, 'kkkkkkkk').put(36, 2, 'j').put(44, 2, 'j').put(39, 7, 'm')      # RETURNS: the desk and piles of returns
+m.put(17, 1, 'T').put(25, 1, 't').put(33, 1, 'T').put(35, 1, 't')
+m.put(38, 1, 'pp').put(43, 1, 'pp').put(43, 3, 'm')                           # returned crap, on pallets
+# food court: counters along the back wall, tables in rows
+m.put(11, 30, 'kkkk.kkkk.kkkkk').put(13, 29, 'H').put(18, 29, 'H').put(23, 29, 'H')
+for y in (22, 25):
+    for x in (13, 17, 21): m.put(x, y, 'y')
+m.put(17, 27, 'm').put(11, 21, 'T').put(25, 27, 't')
+# MEGAMART: checkouts behind the glass, then straight aisles with a cross aisle
+m.put(28, 21, 'kk.kk.kk..kk.kk.kk')
+for x in range(29, 45, 3):
+    for y in list(range(23, 26)) + list(range(27, 31)):
+        m.set(x, y, '=')
+m.put(28, 26, 'pp').put(40, 26, 'p').put(36, 29, 'm').put(31, 24, 'm').put(43, 28, 'm').put(45, 30, 'L')
+m.put(27, 20, 'T').put(45, 22, 't').put(27, 30, 't')
 # grotto: a serpentine queue in red rope, Santa's throne at the end
-for i, y in enumerate((12, 14, 16, 18)):
-    m.put(43 if i % 2 else 41, y, '--------')
-m.put(46, 23, 'B').put(46, 25, 'g').put(42, 25, 'x').put(50, 25, 'x').put(44, 20, 'r').put(48, 20, 'r')
-m.put(48, 10, 'T').put(41, 26, 't').put(50, 21, 'm')
+for i, y in enumerate((7, 9, 11, 13, 15)):
+    m.put(49 if i % 2 else 47, y, '-------')
+m.put(51, 21, 'B').put(51, 23, 'g').put(48, 23, 'x').put(55, 23, 'x').put(48, 18, 'r').put(55, 18, 'r')
+m.put(52, 5, 'T').put(47, 25, 't').put(55, 17, 'm').put(48, 5, 't')
+m.region(47, 5, 56, 16, 'a')                                       # the queue stands on mall tiles
 MAPS['mall'] = m
 
-# ---------- Track 3: mom's kitchen, the pantry, the larder, the scullery and the Hell Oven ----------
-m = Map(42, 30)
-m.room(0, 0, 14, 10)                        # the kitchen
-m.room(14, 0, 30, 12)                       # pantry (shelf maze)
-m.room(30, 0, 41, 12)                       # larder: hams on hooks
-m.room(0, 14, 18, 26)                       # scullery (cellar stairs)
-m.room(22, 16, 41, 29)                      # the Hell Oven
-m.put(14, 4, '.').put(14, 5, '.')
-m.v(6, 10, 14)
-m.put(30, 9, '.').put(30, 10, '.')
-m.v(36, 12, 16)
-m.put(7, 0, '1').put(0, 20, '2')
-m.put(7, 3, '@').put(3, 2, 'c').put(4, 2, 'c').put(5, 2, 'c').put(9, 2, 'cccc')   # counters along the back
-m.put(4, 6, 'cc').put(9, 6, 'cc').put(4, 7, 'cc').put(9, 7, 'cc')                     # islands
-m.put(2, 8, 'G').put(12, 8, 's')
-for x in range(16, 29, 2):
-    for y in range(2, 11):
-        if not (y == 6 and x % 4 == 0) and not (y == 3 and x % 4 == 2): m.set(x, y, '=')
-m.put(17, 6, 'm').put(25, 9, 'm').put(16, 1, 'T')
-m.put(32, 2, '.h.h.h.h/........./.h.h.h.h/........./.h.h.h.h').put(36, 7, 'm').put(40, 11, 't')
-m.put(2, 16, 'cccc..cccc').put(2, 22, 'cccc..cccc').put(9, 19, 'm').put(15, 24, 'L').put(1, 15, 'T')
-m.put(31, 18, 'o').put(31, 23, 'B').put(31, 26, 'a').put(24, 18, 'm').put(38, 25, 'm')
-m.put(25, 17, 'T').put(37, 17, 'T').put(23, 28, 't')
-for x, y in ((26, 21), (36, 21), (26, 26), (36, 26)): m.put(x, y, '#')
+# ---------- Track 3: mom's kitchen. The kitchen, pantry, larder, dining room with the julbord, the laundry,
+# and the oven, which is much bigger on the inside ----------
+# rooms: k = kitchen checker, w = pantry boards, c = larder stone, p = dining parquet, l = laundry lino, h = inside the oven
+m = Map(36, 33)
+m.room(0, 0, 12, 9, floor='k')                                     # the kitchen
+m.room(12, 0, 18, 5, wall='%', floor='w')                          # pantry
+m.room(18, 0, 27, 5, floor='c')                                    # larder
+m.room(12, 5, 28, 15, wall='%', floor='p')                         # dining room
+m.room(0, 9, 12, 19, floor='l')                                    # laundry
+m.room(6, 20, 34, 32, wall='X', floor='h')                         # inside the oven
+m.put(12, 2, '.').put(12, 3, '.')                                  # kitchen -> pantry
+m.put(18, 3, '.')                                                  # pantry -> larder
+m.put(12, 7, '.').put(12, 8, '.')                                  # kitchen -> dining room
+m.put(22, 5, '..')                                                 # larder -> dining room
+m.put(3, 9, '..')                                                  # kitchen -> laundry
+m.v(19, 15, 20, wide=2, floor='h', wall='X')                       # through the oven door
+m.put(6, 0, '1').put(0, 15, '2')
+# kitchen: counters round the walls, an island, the stove, the fridge, grandma
+m.put(1, 1, 'cccc').put(8, 1, 'cccc').put(1, 2, 'c/c/c/c/c').put(5, 4, 'ccc/ccc')
+m.put(6, 2, '@').put(3, 1, 's').put(10, 1, 'S').put(11, 3, 'F').put(9, 7, 'G').put(2, 8, 'm').put(10, 5, 'm')
+m.put(5, 1, 'T').put(11, 8, 't')
+# pantry: shelves along the walls (jam, herring, things best left unnamed)
+m.put(13, 1, '=====').put(17, 2, '=').put(13, 3, '=').put(14, 4, 'm').put(16, 4, 't')
+# larder: hams on hooks
+m.put(19, 1, '.h.h.h.h/......../.h.h.h.h').put(25, 4, 'm').put(26, 1, 't')
+# dining room: the julbord, chairs either side, the tree, the sideboard
+m.put(15, 10, 'JJJJJJJJJJ').put(14, 9, 'y').put(26, 7, 'x').put(13, 6, 'dd').put(18, 7, 'm').put(24, 13, 'm')
+m.put(16, 6, 'T').put(27, 12, 't').put(13, 14, 't')
+# laundry: machines along the wall, drying racks with laundry nobody wanted to touch
+m.put(1, 11, 'M/M/M').put(5, 12, 'D').put(8, 12, 'D').put(5, 16, 'D').put(9, 17, 'L').put(7, 14, 'm').put(1, 18, 'T')
+# inside the oven: baking trays of roasting things, glowing elements, the altar of THE HAM
+m.put(9, 23, 'rrrr').put(9, 28, 'rrrr').put(27, 23, 'rrrr').put(27, 28, 'rrrr')
+m.put(17, 30, 'aaaaaa').put(19, 27, 'B').put(10, 25, 'm').put(29, 26, 'm').put(14, 30, 'm').put(25, 22, 'm')
+m.put(7, 21, 'T').put(33, 21, 'T').put(7, 31, 't').put(33, 31, 't').put(19, 17, 'O')
 MAPS['kitchen'] = m
 
-# ---------- Track 4: Gingerdread Bakery. Shop, production floor, flour store, proofing cells, the Muffin King ----------
+# ---------- Track 4: Gingerdread Bakery. Shop, bakehouse, storeroom, proofing rooms, the Muffin King ----------
 m = Map(52, 28)
-m.room(0, 0, 12, 10)                        # shop
-m.room(12, 0, 36, 12)                       # production floor
-m.room(12, 14, 28, 27)                      # flour store (sack maze)
-m.room(28, 14, 40, 27)                      # proofing cells
+# rooms: a = shop tiles, b = bakehouse tiles, c = storeroom concrete, d = proofing room boards, default = the hall
+m.room(0, 0, 12, 10, floor='a')             # shop
+m.room(12, 0, 36, 12, floor='b')            # bakehouse
+m.room(12, 14, 28, 27, floor='c')           # storeroom
+m.room(28, 14, 40, 27, floor='d')           # proofing rooms
 m.room(36, 0, 51, 13)                       # the Muffin King's hall
 m.put(12, 4, '.').put(12, 5, '.')
 m.v(16, 12, 14)
@@ -82,17 +112,11 @@ m.put(4, 5, '@').put(3, 2, 'kk.kk').put(3, 8, 'kk.kk').put(9, 2, 's')
 for x in range(14, 35, 4): m.put(x, 1, 'oo')                            # ovens along the back wall
 m.put(14, 4, '__________..________').put(14, 8, '____..______________')  # conveyor lines
 m.put(15, 6, 'm').put(31, 10, 'm').put(13, 11, 'T').put(35, 3, 't')
-m.put(14, 16, 'ff.fff.ff.ff/'
-              'f...f....f.../'
-              'f.f.f.ff.f.ff/'
-              '..f...f..f.../'
-              'fff.f.f.fff.f/'
-              '....f.f...f../'
-              '.ff.f.fff.f.f/'
-              '..f.....f...f/'
-              'f.fff.f.f.f.f/'
-              '..........f..')
-m.put(15, 19, 'm').put(22, 23, 'm').put(14, 26, 'L').put(27, 15, 't')
+# the storeroom: pallet racking in rows, sacks of flour stacked in the aisles
+for y in (17, 21, 25):
+    m.put(14, y, '======.======')
+m.put(14, 15, 'ff').put(25, 15, 'fff').put(17, 19, 'f').put(23, 23, 'ff').put(13, 23, 'f')
+m.put(15, 19, 'm').put(22, 23, 'm').put(14, 26, 'L').put(27, 15, 't').put(20, 18, 't')
 # proofing cells: a corridor with little rooms either side
 for cx in (28, 32, 36):
     m.walls(cx, 14, cx + 4, 19).put(cx + 2, 19, '.')
@@ -137,10 +161,11 @@ MAPS['dungeon'] = m
 
 # ---------- Track 6: beneath the floor. Tunnels between a root cellar, the boiler, the sleigh and the ritual ----------
 m = Map(50, 28)
+# rooms: e = root cellar earth, c = boiler room concrete, k = coal dust, default = old flagstones
 m.room(0, 0, 6, 6)                          # under the hatch
-m.room(14, 0, 26, 8)                        # root cellar
-m.room(30, 2, 42, 10)                       # boiler room
-m.room(0, 12, 10, 20)                       # coal room
+m.room(14, 0, 26, 8, floor='e')             # root cellar
+m.room(30, 2, 42, 10, floor='c')            # boiler room
+m.room(0, 12, 10, 20, floor='k')            # coal room
 m.room(16, 14, 30, 24)                      # sleigh chamber
 m.room(36, 14, 49, 27)                      # the candle circle
 m.put(3, 0, '1').put(3, 2, '@').put(0, 18, '2')
@@ -164,15 +189,17 @@ MAPS['basement'] = m
 
 # ---------- Track 7: Sunset Pines. Lobby, residents' corridor, day room, dining hall, bingo hall, Jenkins' garage ----------
 m = Map(54, 30)
-m.room(0, 0, 10, 10)                        # lobby
-m.room(10, 3, 40, 7)                        # residents' corridor
+# rooms: a = lobby lino, c = corridor carpet, r = residents' rooms, d = day room carpet, w = dining boards,
+#        b = bingo hall, g = garage concrete (brick walls 'Z')
+m.room(0, 0, 10, 10, floor='a')             # lobby
+m.room(10, 3, 40, 7, floor='c')             # residents' corridor
 for x in range(10, 40, 5):
-    m.room(x, 0, x + 5, 3).put(x + 2, 3, '.')   # rooms north
-    m.room(x, 7, x + 5, 10).put(x + 3, 7, '.')  # rooms south
-m.room(40, 0, 53, 12)                       # day room (TV)
-m.room(0, 14, 24, 29)                       # dining hall
-m.room(24, 14, 38, 29)                      # bingo hall
-m.room(38, 16, 53, 29)                      # Jenkins' garage
+    m.room(x, 0, x + 5, 3, floor='r').put(x + 2, 3, '.')   # rooms north
+    m.room(x, 7, x + 5, 10, floor='r').put(x + 3, 7, '.')  # rooms south
+m.room(40, 0, 53, 12, floor='d')            # day room (TV)
+m.room(0, 14, 24, 29, floor='w')            # dining hall
+m.room(24, 14, 38, 29, floor='b')           # bingo hall
+m.room(38, 16, 53, 29, wall='Z', floor='g') # Jenkins' garage
 m.put(10, 4, '.').put(10, 5, '.').put(40, 5, '.')
 m.v(4, 10, 14)
 m.v(46, 12, 16)
@@ -192,51 +219,57 @@ m.put(42, 21, 'X').put(48, 25, 'X')
 MAPS['retirement'] = m
 
 # ---------- Track 8 upstairs: the neighbour's freezer house ----------
+# an ordinary house that froze from the inside: wallpaper and floorboards under the frost ('%' walls),
+# and the back yard walled in by snowed-over hedges ('H').
+# rooms: w = hall boards, r = living room carpet, k = kitchen lino, g = snow in the yard
 m = Map(40, 22)
-m.room(0, 0, 10, 10)                        # hallway
-m.room(10, 0, 24, 10)                       # living room (Frosty)
-m.room(24, 0, 39, 12)                       # kitchen with the chest freezers
-m.room(6, 12, 26, 21)                       # the garden room, snowed in
+m.room(0, 0, 10, 10, wall='%', floor='w')   # hallway
+m.room(10, 0, 24, 10, wall='%', floor='r')  # living room (Frosty)
+m.room(24, 0, 39, 12, wall='%', floor='k')  # kitchen with the chest freezers
+m.room(6, 12, 26, 21, wall='H', floor='g')  # the back yard, snowed in
 m.put(10, 4, '.').put(10, 5, '.').put(24, 6, '.').put(24, 7, '.')
-m.v(8, 10, 13).v(30, 12, 15).h(15, 26, 30)
+m.v(8, 10, 13, floor='g', wall='%').v(30, 12, 15, floor='g', wall='H').h(15, 26, 30, floor='g', wall='H')
 m.put(0, 5, '1').put(4, 5, '@').put(3, 2, 'c').put(7, 8, 'c')
-m.put(17, 5, 'F').put(13, 2, 'y').put(21, 8, 'y').put(17, 8, 'm')
+m.put(17, 5, 'F').put(13, 2, 'y').put(21, 8, 'y').put(17, 8, 'm').put(12, 8, 'o').put(19, 1, 'v')
 m.put(27, 3, 'zzzz.zzzz').put(27, 9, 'zzzz.zzzz').put(36, 6, '3').put(33, 6, 'm').put(29, 1, 't').put(38, 10, 'T')
 m.put(10, 15, 'm').put(20, 18, 'm').put(14, 19, 'L').put(16, 16, 'S').put(7, 13, 'T')
 m.put(36, 6, '.').put(39, 6, '3')
 MAPS['hoarfrost'] = m
 
 # ---------- Track 8 downstairs: the deep freeze. Ice caves under the house, Rudolph at the bottom ----------
-m = Map(50, 30)
-m.room(0, 0, 8, 7)                          # bottom of the stairs
-m.room(8, 3, 22, 13)                        # the first cave
-m.room(26, 0, 40, 9)                        # frozen lake
-m.room(0, 16, 18, 29)                       # the herd's pen
-m.room(22, 14, 36, 24)                      # wolf den
-m.room(36, 13, 49, 29)                      # Rudolph's stable
-m.put(0, 3, '1').put(3, 3, '@')
-m.v(4, 7, 9).h(9, 4, 8).put(8, 9, '.')
-m.h(6, 22, 26).put(22, 6, '.')
-m.v(14, 13, 16)
-m.v(33, 9, 14)
-m.h(19, 18, 22)
-m.put(36, 20, '.').put(36, 21, '.')
-m.v(44, 9, 13).h(9, 40, 44).put(40, 5, '.').v(41, 5, 9)
-m.put(10, 5, 'ii../i..i/....').put(18, 10, 'ii/i').put(15, 8, 'm').put(9, 11, 'T')
-m.put(28, 3, '~~~~~~~~~/~~~~~~~~~/~~~~~~~~~').put(32, 7, 'm').put(38, 1, 't')
-m.put(3, 19, 'i..i..i/i..i..i').put(3, 24, 'i..i..i/i..i..i').put(12, 21, 'm').put(6, 27, 'm').put(15, 27, 'L').put(1, 17, 'T')
-m.put(25, 17, 'ii').put(32, 21, 'ii').put(28, 19, 'm').put(23, 23, 't')
-m.put(43, 22, 'B').put(43, 26, 'N').put(39, 16, 'm').put(47, 27, 'm').put(48, 14, 'T').put(37, 28, 't')
+# Real caves: lumpy round chambers joined by crooked tunnels, not rooms.
+m = Map(52, 32)
+m.cave(4, 5, 3, 3, seed=1)                  # bottom of the stairs
+m.cave(16, 8, 7, 4, seed=2)                 # the first cave
+m.cave(35, 6, 9, 4, seed=3)                 # frozen lake
+m.cave(10, 23, 8, 6, seed=4)                # the herd's pen
+m.cave(29, 20, 6, 5, seed=5)                # wolf den
+m.cave(43, 22, 6, 7, seed=6)                # Rudolph's stable
+m.h(5, 4, 10).v(10, 5, 8)                   # stairs -> first cave
+m.h(7, 22, 27).v(27, 6, 7)                  # first cave -> lake
+m.v(14, 11, 18).h(18, 12, 14)               # first cave -> pen
+m.h(22, 17, 23)                             # pen -> wolf den
+m.v(32, 9, 15).h(15, 30, 32)                # lake -> wolf den
+m.h(20, 34, 38)                             # wolf den -> stable
+m.v(44, 9, 15, wide=2)                      # lake -> stable (the back way)
+m.put(0, 5, '1').put(3, 5, '@')
+m.put(13, 6, 'i').put(19, 9, 'ii').put(16, 11, 'i').put(15, 8, 'm').put(10, 9, 'T').put(21, 5, 't')
+m.put(30, 5, '~~~~~~~~~/~~~~~~~~~~/~~~~~~~~~').put(36, 9, 'm').put(40, 3, 't').put(28, 7, 'T')
+m.put(5, 21, 'i...i...i/i...i...i').put(5, 26, 'i...i...i').put(12, 21, 'm').put(7, 25, 'm').put(15, 27, 'L').put(3, 23, 'T')
+m.put(26, 18, 'ii').put(32, 22, 'i').put(29, 20, 'm').put(25, 22, 't')
+m.put(43, 22, 'B').put(43, 26, 'N').put(40, 17, 'm').put(46, 27, 'm').put(47, 18, 'T').put(38, 26, 't')
 MAPS['freezer'] = m
 
 # ---------- Track 9 upstairs: St. Headbang's. Narthex, nave with pews, side chapels, sacristy, bell tower ----------
 m = Map(46, 30)
+# rooms: default = flagstones, c = chancel marble, w = sacristy boards
 m.room(0, 0, 10, 10)                        # narthex
 m.room(10, 0, 36, 18)                       # the nave
-m.room(36, 0, 45, 9)                        # Lady chapel
-m.room(36, 9, 45, 18)                       # sacristy
-m.room(10, 18, 24, 29)                      # side chapel of St. Riff
+m.room(36, 0, 45, 9, floor='c')             # Lady chapel
+m.room(36, 9, 45, 18, floor='w')            # sacristy
+m.room(10, 18, 24, 29, floor='c')           # side chapel of St. Riff
 m.room(24, 18, 36, 29)                      # bell tower base (crypt stairs)
+m.region(19, 1, 27, 3, 'c')                 # the chancel round the altar
 m.put(10, 4, '.').put(10, 5, '.').put(36, 4, '.').put(36, 14, '.')
 m.v(40, 8, 10).put(40, 8, '.').put(40, 9, '.').put(40, 10, '.')
 m.put(17, 18, '.').put(30, 18, '.').put(24, 24, '.')
@@ -285,15 +318,18 @@ m.put(41, 22, 'B').put(41, 15, 'P').put(33, 20, 'm').put(49, 26, 'm').put(36, 27
 m.put(37, 18, 'c').put(45, 18, 'c').put(37, 26, 'c').put(45, 26, 'c')
 MAPS['crypt'] = m
 
+# which characters are walls in each zone (the same as the zone's `walls` table in tracks.js)
+WALLS = {'mall': '#=-kpW', 'kitchen': '#%=cJMXra', 'bakery': '#ofk_c=', 'dungeon': '#|k', 'basement': '#r', 'retirement': '#kZ',
+         'hoarfrost': '%Hcz', 'freezer': '#i', 'church': '#-c', 'crypt': '#sc'}
+
 if __name__ == '__main__':
     out = ['// Generated by tools/maps/build.py: edit the drawing there, then run it again.',
            '// Legend in src/engine/dungeon.js.', '']
     for k, mp in MAPS.items():
         mp.seal()
+        mp.hang_lights(WALLS[k])
         out.append(f'export const {k} = `\n{mp.text()}\n`;\n')
+        if any(c != '.' for row in mp.f for c in row):
+            out.append(f'export const {k}Floors = `\n{mp.floors()}\n`;\n')
     path = os.path.join(os.path.dirname(__file__), '../../src/world/zones/maps.js')
     open(path, 'w').write('\n'.join(out))
-    W = {'mall': '#=-kp', 'kitchen': '#=coa', 'bakery': '#ofk_c', 'dungeon': '#|k', 'basement': '#r', 'retirement': '#k', 'hoarfrost': '#cz', 'freezer': '#i', 'church': '#-c', 'crypt': '#sc'}
-    with open('/tmp/maps/gen.txt', 'w') as f:
-        for k, mp in MAPS.items():
-            f.write(f'=={k} walls={W[k]}\n{mp.text()}\n')
