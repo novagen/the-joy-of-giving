@@ -86,3 +86,40 @@ def curly_shoes(mat='shoes'):
         pts = [Vector((b.x, b.y - 0.06, 0.03)), Vector((b.x, b.y - 0.13, 0.04)), Vector((b.x, b.y - 0.17, 0.08)), Vector((b.x, b.y - 0.15, 0.12))]
         new_object('toe' + s, merge([tube(pts, lambda t: 0.035 * (1 - t) + 0.006, sides=6), lib.ball(pts[-1], 0.016, sub=1)]), rigid('ball' + s), mat)
     lib.cull_where(lambda c, w: c.z < 0.1 and folk.dom(w) in ('foot_l', 'foot_r', 'ball_l', 'ball_r'))
+
+
+def horns(mat='horn', base_z=1.75, spread=0.06, length=0.12, r=0.022, curl=1.0, name='horns'):
+    """a pair of curved devil horns on the forehead"""
+    parts = []
+    for sx in (1, -1):
+        b = Vector((sx * spread, -0.04, base_z))
+        pts = [b + Vector((sx * 0.03 * t * curl, 0.04 * t * t * curl, length * t)) for t in [k / 6 for k in range(7)]]
+        parts.append(tube(pts, lambda t: r * (1 - 0.9 * t) + 0.002, sides=6))
+    return new_object(name, merge(parts), rigid('Head'), mat)
+
+
+def robe(mat, hem=0.1, top=0.98, flare=0.09, name='robe'):
+    """an ankle-length robe skirt (cassock, cultist robe, nightgown)"""
+    return folk.skirt(mat, waist_z=top, hem_z=hem, flare=flare)
+
+
+def hood(mat, hc=Vector((0, 0.01, 1.67)), r=0.135, name='hood'):
+    """a deep hood: a cowl round the back and sides of the head, open at the face, with a peak"""
+    import bmesh, math
+    bm = bmesh.new(); rows = []
+    for j in range(8):
+        v = j / 7; el = -0.75 + 2.0 * v  # elevation from under the jaw to over the top
+        row = []
+        for i in range(13):
+            a = math.pi * (0.3 + 1.4 * i / 12)  # round the back, leaving the face open
+            rr = r * (1.05 + 0.1 * v)
+            p = hc + Vector((math.sin(a) * math.cos(el) * rr, -math.cos(a) * math.cos(el) * rr * 1.1, math.sin(el) * rr))
+            if v > 0.85: p += Vector((0, 0.04 * (v - 0.85) / 0.15, 0.04 * (v - 0.85) / 0.15))
+            row.append(bm.verts.new(p))
+        rows.append(row)
+    for j in range(7):
+        for i in range(12):
+            bm.faces.new((rows[j][i], rows[j][i + 1], rows[j + 1][i + 1], rows[j + 1][i]))
+    o = new_object(name, bm, lambda co: {'Head': 0.8, 'neck_01': 0.2}, mat)
+    m = o.modifiers.new('Solidify', 'SOLIDIFY'); m.thickness = 0.01; o.modifiers.move(1, 0)
+    return o
