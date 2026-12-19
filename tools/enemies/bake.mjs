@@ -21,12 +21,9 @@ const DEER = ['Idle', 'Walk', 'Gallop', 'Attack_Headbutt', 'Attack_Kick', 'Idle_
 
 // output name: [source file, animations to keep (null = none, humanoids use the shared library)]
 const MODELS = {
-  zombie: ['Zombie_Basic.gltf', ZOMBIE],
-  zombie_chubby: ['Zombie_Chubby.gltf', ZOMBIE],
   zombie_ribcage: ['Zombie_Ribcage.gltf', ZOMBIE],
   zombie_arm: ['Zombie_Arm.gltf', ZOMBIE],
   orc: ['Big_Orc.gltf', BIG],
-  orc_skull: ['Big_Orc_Skull.gltf', BIG],
   ninja: ['Big_Ninja.gltf', BIG],
   bunny: ['Big_Bunny.gltf', BIG],
   yeti: ['Big_Yeti.gltf', BIG],
@@ -37,13 +34,11 @@ const MODELS = {
   pinkblob: ['Blob_PinkBlob.gltf', BLOB],
   mushnub: ['Blob_Mushnub.gltf', BLOB],
   cat: ['Blob_Cat.gltf', BLOB],
-  wizard: ['Blob_Wizard.gltf', BLOB],
   ghost: ['Flying_Ghost.gltf', FLY],
   bat_demon: ['Flying_Demon.gltf', FLY],
   stag: ['Stag.gltf', DEER],
   wolf: ['Wolf.gltf', ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact1', 'Death']],
   orc_m: ['Orc_Male.glb', null],
-  imp: ['Imp.glb', null],
   // the shared humanoid library: UAL2 (zombie walk, hooks, knockback) on the same skeleton as the heroes
   anims2: ['UAL2_Standard.glb', ['Zombie_Walk_Fwd_Loop', 'Zombie_Idle_Loop', 'Zombie_Scratch', 'Melee_Hook', 'Hit_Knockback', 'Sword_Regular_A', 'OverhandThrow', 'Idle_FoldArms_Loop'], { animOnly: true }],
 };

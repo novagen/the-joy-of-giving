@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import { Vector3 as V } from 'three';
 
 // Every monster in the game. Models (see tools/enemies/README.md for where they come from):
-//   Quaternius Ultimate Monsters (CC0): orc, orc_skull, ninja, bunny, yeti, demon, mushroomking,
-//     chicken, greenblob, pinkblob, mushnub, cat, wizard, ghost, bat_demon
-//   Quaternius Zombie Apocalypse Kit (CC0): zombie, zombie_chubby, zombie_ribcage, zombie_arm
+//   Quaternius Ultimate Monsters (CC0): orc, ninja, bunny, yeti, demon, mushroomking, chicken,
+//     greenblob, pinkblob, mushnub, cat, ghost, bat_demon
+//   Quaternius Zombie Apocalypse Kit (CC0): zombie_ribcage, zombie_arm
 //   Quaternius Ultimate Animated Animals (CC0): stag, wolf
 //   Quaternius Characters: Fantasy Races and Bestiary, free Standard versions (Quaternius Asset
-//     License: free for games, the raw files are not redistributed): orc_m, imp
+//     License: free for games, the raw files are not redistributed): orc_m
 //   Modelled in Blender and painted by Gemini on the heroes' rig: mob_* (tools/mobs), boss_*
 //     (tools/bosses/cloud, tools/blender-bosses), town_* (tools/townsfolk)
 //
@@ -135,23 +135,25 @@ export const ENEMY_TYPES = {
     lines: ['Your future: the carpet. Forever.', 'Jingle bells. DEATH AWAITS.', 'Santa died tonight. He still has his list.'],
   },
   // ---------- 7: Wheels of Yule (the retirement home) ----------
+  // The home's residents are Blender + Gemini models (tools/mobs).
   nana: {
-    name: 'Nana Zombie', model: 'zombie', family: 'zombie', h: 1.55, hp: 24, dmg: [4, 7], walk: 0.6, run: 2.0, reach: 0.75, rate: 1.4, fx: 'blood',
-    remap: { [Z.skin]: '#c8bcb0', [Z.jeans]: '#b07ab0', [Z.tee]: '#e0c0d0' }, walkAnim: 0.8,
-    lines: ['Come here, you little brat.', 'You never call.', "I'm not drunk, I'm festive."],
+    name: 'Nana Zombie', model: 'mob_nana', family: 'shambler', h: 1.68, hp: 24, dmg: [4, 7], walk: 0.6, run: 2.0, reach: 0.75, rate: 1.4, fx: 'blood',
+    anims: { attack: ['Zombie_Scratch', 'Melee_Hook'] }, walkAnim: 0.8, runAnim: 1.8,
+    lines: ['Come here, you little brat.', 'You never call.', "I'm not drunk, I'm festive.", 'I knitted you something. It is a NOOSE.'],
   },
   grandpa: {
-    name: 'Grandpa Zombie', model: 'zombie_chubby', family: 'zombie', h: 1.7, hp: 32, dmg: [4, 8], walk: 0.55, run: 1.8, reach: 0.85, rate: 1.6, radius: 0.5, fx: 'blood',
-    remap: { [Z.skinChubby]: '#d0b8a8', [Z.shorts]: '#8a7a5a' },
-    lines: ['IN MY DAY WE PUNCHED UPHILL BOTH WAYS.', 'Get off my lawn. Get off my CARPET.'],
+    name: 'Grandpa Zombie', model: 'mob_grandpa', family: 'shambler', h: 1.8, hp: 32, dmg: [4, 8], walk: 0.55, run: 1.8, reach: 0.85, rate: 1.6, radius: 0.5, fx: 'blood',
+    anims: { attack: ['Melee_Hook', 'Zombie_Scratch'] }, walkAnim: 0.75, runAnim: 1.7,
+    lines: ['IN MY DAY WE PUNCHED UPHILL BOTH WAYS.', 'Get off my lawn. Get off my CARPET.', 'My arse is OUT and I do not CARE.'],
   },
   nanacat: {
     name: "Nana's Cat", model: 'cat', family: 'blob', h: 0.8, hp: 12, dmg: [3, 5], walk: 1.2, run: 3.8, reach: 0.5, rate: 0.8, fx: 'blood', runAnim: 2,
     lines: ['*hisses in Swedish*'],
   },
   bingo: {
-    name: 'Bingo Caller', model: 'wizard', family: 'blob', h: 1.1, hp: 20, dmg: [4, 6], walk: 0.8, run: 2.4, reach: 0.6, rate: 1.2, fx: 'sparks', runAnim: 1.5,
-    paint: { Wizard_Main: 0x2a1a4a, Wizard_Secondary: 0xffd040 }, lines: ['B-4! B-4 you DIE!', 'Two fat ladies! EIGHTY-EIGHT!'],
+    name: 'Bingo Caller', model: 'mob_bingo', family: 'human', h: 1.95, hp: 20, dmg: [4, 6], walk: 0.8, run: 2.4, reach: 0.7, rate: 1.2, fx: 'sparks',
+    anims: { attack: ['Melee_Hook', 'Punch_Jab'] },
+    lines: ['B-4! B-4 you DIE!', 'Two fat ladies! EIGHTY-EIGHT!', 'Legs eleven! Not for long!', 'Kelly\'s eye! Number one! Now it\'s out!'],
   },
   jenkins: {
     // modelled in Blender (tools/blender-bosses): V8 wheelchair welded to his arse, gown, nappy, harpoon, flamethrower wreath
@@ -179,10 +181,11 @@ export const ENEMY_TYPES = {
     lines: ["You'll go down in HISTORY.", 'All of the other reindeer... are DEAD.', "It glows because it's NUCLEAR WASTE."],
   },
   // ---------- 9: Sleigh Bells of Slaughter (the church) ----------
+  // The choir imps and cultists are Blender + Gemini models (tools/mobs); demon and hellbat are still stock.
   choirimp: {
-    name: 'Choir Imp', model: 'imp', family: 'human', h: 1.4, hp: 30, dmg: [6, 9], walk: 1.1, run: 3.4, reach: 0.95, rate: 1.1, fx: 'hellfire',
-    anims: { attack: ['Sword_Attack', 'Melee_Hook'] },
-    lines: ['Haaaaark the herald... SCREAM!', 'Mary plays black metal masses.'],
+    name: 'Choir Imp', model: 'mob_choirimp', family: 'human', h: 1.5, hp: 30, dmg: [6, 9], walk: 1.1, run: 3.4, reach: 0.95, rate: 1.1, fx: 'hellfire',
+    anims: { attack: ['Punch_Jab', 'Punch_Cross'] }, runAnim: 1.2,
+    lines: ['Haaaaark the herald... SCREAM!', 'Mary plays black metal masses.', 'Fa la la la la, we are ALL gonna DIE!'],
   },
   altardemon: {
     name: 'Altar Demon', model: 'demon', family: 'big', h: 2.3, hp: 55, dmg: [7, 12], walk: 0.9, run: 2.8, reach: 1.15, rate: 1.5, radius: 0.6, fx: 'hellfire',
@@ -193,9 +196,9 @@ export const ENEMY_TYPES = {
     lines: ['*screech*'],
   },
   cultist: {
-    name: 'Carol Cultist', model: 'orc_skull', family: 'big', h: 2.1, hp: 48, dmg: [6, 10], walk: 0.9, run: 2.6, reach: 1.1, rate: 1.5, radius: 0.55, fx: 'blood',
-    paint: { Orc_Main: 0x4a1a1a, Orc_Secondary: 0x1a1a1a, MushroomKing_Main: 0xe8e0d0 },
-    lines: ['Fa la la la... SACRIFICE.', 'Deck the halls with YOUR INTESTINES.'],
+    name: 'Carol Cultist', model: 'mob_cultist', family: 'human', h: 2.0, hp: 48, dmg: [6, 10], walk: 0.9, run: 2.6, reach: 1.1, rate: 1.5, radius: 0.5, fx: 'blood',
+    anims: { attack: ['Punch_Jab', 'Punch_Cross'] }, walkAnim: 0.85, // robes: no wide-stance swings
+    lines: ['Fa la la la... SACRIFICE.', 'Deck the halls with YOUR INTESTINES.', 'Silent night... SILENT FOREVER.'],
   },
   satanclaus: {
     // modelled in Blender (tools/blender-bosses): coat, burning beard, cyborg eye, candy-cane scythe, organ sack

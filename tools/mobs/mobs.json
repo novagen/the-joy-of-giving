@@ -89,5 +89,122 @@
       "head_front": "Paint the hood: shiny black, two small eye holes with crazy yellow goblin eyes, the red rubber ball at the mouth, green goblin ears.",
       "back": "From behind: the shiny black latex hood and suit with a zip down the back of the hood, the green ears, the collar strap."
     }
+  },
+  "nana": {
+    "name": "Nana",
+    "gender": "female",
+    "role": "game character (a common zombie enemy)",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "Nana Zombie, an undead grandmother from the retirement home in a crude Christmas brawler game. Grey, wrinkled, blotchy undead skin with liver spots and dark veins, milky white dead eyes behind huge thick brown 1980s glasses, a toothless snarl with a few brown teeth, a hairy chin. A tight grey bun under a hairnet. A pink flannel nightie printed with little Christmas puddings, stained with gravy and glögg, a ragged moth-eaten plum knitted cardigan with holes. Thick beige compression stockings wrinkled round the ankles. Fluffy pink slippers. In her right hand a long steel knitting needle with a half-knitted red scarf on it, in her left hand a ball of red yarn. (In this T-pose the held things stick straight out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: grey wrinkled undead skin, milky dead eyes behind huge thick glasses, a toothless snarl, a hairy chin, the grey bun in a hairnet.",
+      "back": "From behind: the grey bun in a hairnet, the ragged plum cardigan, the pink Christmas pudding nightie, the stockings and slippers."
+    }
+  },
+  "grandpa": {
+    "name": "Grandpa",
+    "gender": "male",
+    "role": "game character (a common zombie enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.3,
+    "character": "Grandpa Zombie, an undead old man escaped from the retirement home in a crude Christmas brawler game. Grey-green wrinkled undead skin with liver spots, bushy white eyebrows, hairy ears, sunken yellow eyes, a toothless gaping mouth drooling, a white comb-over on a bald liver-spotted head. A clear oxygen tube under his nose going over his ears to a small green oxygen bottle on his back. A pale blue hospital gown with a faded print, short sleeves, open down the back, stained. Blue striped pyjama trousers. Brown checked slippers. In his right hand a wooden walking stick wrapped in red Christmas tinsel. (In this T-pose the walking stick sticks straight out sideways from his hand, in line with the arm.)",
+    "views": {
+      "head_front": "Paint the face: grey-green wrinkled undead skin, bushy white eyebrows, sunken yellow eyes, toothless drooling mouth, the oxygen tube under the nose, the comb-over.",
+      "back": "From behind: the bald liver-spotted head, the hospital gown open at the back showing his pyjama trousers' waistband, the green oxygen bottle on his back."
+    }
+  },
+  "bingo": {
+    "name": "Bingo",
+    "gender": "male",
+    "role": "game character (a common enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.4,
+    "character": "The Bingo Caller, the retirement home's sleazy Christmas entertainer in a crude Christmas brawler game. A middle-aged man with an orange fake tan, slicked-back dyed black hair, a pencil moustache, a too-white veneer grin, small shifty eyes, a Santa hat. A shiny gold sequin tuxedo jacket, a white frilly shirt with a red bow tie, black trousers, black patent shoes. In his left hand a silver microphone, in his right hand a small wire bingo cage full of white numbered bingo balls. (In this T-pose the microphone and cage stick out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: orange fake tan, slicked black hair, pencil moustache, huge fake white grin, shifty eyes, the Santa hat.",
+      "back": "From behind: the Santa hat, slicked hair, the gold sequin jacket with tails, black trousers."
+    }
+  },
+  "choirimp": {
+    "name": "ChoirImp",
+    "gender": "male",
+    "role": "game character (a common enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.3,
+    "character": "A Choir Imp: a possessed choirboy turned little demon, for a crude over-the-top Christmas death-metal brawler. Bright red devil skin, small black curved horns, pointy ears, glowing yellow eyes, a wide screaming mouth full of needle teeth singing a carol, a neat black bowl haircut. A dark red choir cassock down to his ankles with a white lace-trimmed surplice over it, scorched and blood-spattered at the hem, a big white ruffled ruff collar. A red pointed devil tail out of the back of the cassock. Bare red clawed feet. In his left hand a black hymn book with an upside-down gold cross. (In this T-pose the held things stick straight out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: red devil skin, glowing yellow eyes, a screaming mouth of needle teeth, black bowl haircut, small horns, pointy ears.",
+      "back": "From behind: the bowl haircut, horns, the white surplice and ruff, the red cassock, the red devil tail."
+    }
+  },
+  "choirimp_f": {
+    "name": "ChoirImpF",
+    "gender": "female",
+    "role": "game character (a common enemy)",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.3,
+    "character": "A Choir Imp girl: a possessed Swedish Lucia singer turned demon, for a crude over-the-top Christmas death-metal brawler. Bright red devil skin, curved black horns through a crown of green lingonberry leaves with seven burning white candles, long straight black hair, glowing yellow eyes, black lips, a wide screaming mouth full of needle teeth. A long white Lucia gown, scorched and blood-spattered, with a red sash at the waist. A red pointed devil tail. In her right hand a black hymn book. (In this T-pose the held things stick straight out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: red devil skin, glowing yellow eyes, black lips, a screaming mouth of needle teeth, long black hair, horns, the candle crown with flames.",
+      "back": "From behind: the long black hair, the candle crown, the white gown with the red sash bow, the red devil tail."
+    }
+  },
+  "cultist": {
+    "name": "Cultist",
+    "gender": "male",
+    "role": "game character (a common enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.4,
+    "character": "A Carol Cultist who sings Christmas carols backwards over a sacrifice, for a crude over-the-top Christmas death-metal brawler. A big man in a long black hooded robe, the hood up, wearing a bleached goat-skull mask with horns painted like red-and-white candy canes, dark eye sockets. Under the open robe an ugly red Christmas jumper with a knitted pentagram and snowflakes. A gold upside-down cross pendant. Pale hands, black shoes. In his left hand a sheet of Christmas carols with blood on it, in his right hand a curved sacrificial knife. (In this T-pose the held things stick straight out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: a bleached goat skull mask with dark eye sockets and candy-cane striped horns, inside a black hood.",
+      "back": "From behind: the black hood and long black robe with a red upside-down cross embroidered on the back."
+    }
+  },
+  "altardemon": {
+    "name": "AltarDemon",
+    "gender": "male",
+    "role": "game character (a big demon enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.4,
+    "character": "An Altar Demon that crawled out from under the church altar wearing the priest's vestments, for a crude over-the-top Christmas death-metal brawler. A hulking muscular demon with cracked charcoal-black and dark red skin glowing with lava cracks, huge curled black ram horns, burning orange eyes, a snarling fanged mouth, no hair. A purple priest's chasuble with gold embroidery and a gold cross turned upside down, torn and burnt. A brown leather loincloth with a gold belt. Black cloven hooves. In his left hand a gold church censer on a chain, smoking with embers. (In this T-pose the held things stick straight out sideways from the hands, in line with the arms.)",
+    "views": {
+      "head_front": "Paint the face: charcoal-black and red cracked demon skin with glowing lava cracks, burning orange eyes, fanged snarl, the black ram horns.",
+      "back": "From behind: the ram horns, the back of the purple chasuble with a big gold upside-down cross, the loincloth, the hooves."
+    }
+  },
+  "halfelf": {
+    "name": "HalfElf",
+    "gender": "male",
+    "role": "game character (a common zombie enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "A Half-Eaten Elf: an undead Christmas elf that something under the floor half ate, for a crude over-the-top gory Christmas death-metal brawler. Grey-green undead skin with bite marks, one eye missing (a dark socket), the other milky, ginger hair matted with blood, long pointy elf ears, one ear bitten. A torn bloody green elf tunic with the belly ripped open: his gnawed ribcage and dangling red guts show. His left forearm is chewed down to the bare bones. Red-and-white striped tights, torn and bloody. One green curly elf shoe on the right foot, the left foot bare. A ragged green elf hat with a white fur brim.",
+    "views": {
+      "head_front": "Paint the face: grey-green undead skin, one empty eye socket, one milky eye, bite marks, ginger blood-matted hair, pointy ears, the ragged elf hat.",
+      "back": "From behind: the ragged elf hat, the torn green tunic with claw rips, the striped tights."
+    }
+  },
+  "floorthing": {
+    "name": "FloorThing",
+    "gender": "male",
+    "role": "game character (a creepy monster enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "The Thing From Under the Floor: a starved creature that lives under the floorboards and eats elves, for a crude over-the-top Christmas death-metal brawler. Tall and skeletally thin, dirty grey-white skin stretched over its ribs and spine, covered in dust, cobwebs and old blood. No eyes, just smooth sunken skin where the eyes should be, and a mouth far too wide, full of long yellow teeth. A few long black stringy hairs. Long black claws on its fingers. Tangled up in an old string of Christmas fairy lights with yellow bulbs. A rotten dark red velvet Christmas tree skirt with moth holes wrapped round its hips. A bent gold tree-top star jammed on its head.",
+    "views": {
+      "head_front": "Paint the face: smooth grey skin with no eyes, a far too wide mouth of long yellow teeth, stringy black hair, the bent gold star on its head.",
+      "back": "From behind: the knobbly spine and ribs under grey-white skin, the fairy light wire wound round the body, the rotten red tree skirt."
+    }
   }
 }

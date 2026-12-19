@@ -907,7 +907,7 @@ async function summonKrampus() {
     if (zone !== z) return; // left before he finished rising
     const spawn = (tpl, x, zz, o) => { const c = nav.nearestFree(...nav.toCell(x, zz)); const p = c ? nav.center(c[0], c[1]) : { x, z: zz }; const e = new Enemy(tpl, p.x, p.z, o); e.aggro = true; z.group.add(e.root); return e; };
     const list = [spawn(kt, at.x, at.z - 0.5, { champion: true, name: 'KRAMPUS, Your Final Gift' })];
-    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; list.push(spawn(i % 2 ? bat : imp, at.x + Math.sin(a) * 3, at.z + Math.cos(a) * 3)); }
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; list.push(spawn(i % 2 ? bat : (imp.alts?.[(i >> 1) % imp.alts.length] || imp), at.x + Math.sin(a) * 3, at.z + Math.cos(a) * 3)); }
     krampus.active = list[0];
     z.enemies = [...(z.enemies || []).filter((e) => e.alive), ...list]; z.hittables = z.enemies.filter((e) => e.alive); z.clearedAt = null;
     for (const e of list) sparks.burst(tmp.copy(e.pos).setY(1), 'hellfire', 40);
