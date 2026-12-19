@@ -1,0 +1,93 @@
+{
+  "shopper_f": {
+    "name": "ShopperF",
+    "role": "game character (a common zombie enemy)",
+    "gender": "female",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.2,
+    "character": "A Black Friday zombie shopper: a suburban mum in her forties who died in the 5 am doorbuster queue and kept shopping. Undead skin: grey-green and blotchy with dark veins, sunken bloodshot eyes with dark rings, cracked lips, a bloody bite on her neck, a manic greedy grin. Frizzy mousy brown hair, a cheap red Santa hat with grubby fur, crooked. An ugly red knitted Christmas cardigan with white snowflakes and green trees, torn and ragged with holes, open over a stained cream top with coffee and blood stains. Light blue mom jeans, ripped at one knee, blood splatter. One white trainer on her left foot, only a dirty grey sock on the right foot. Shopping bags: a yellow paper bag and a blue paper bag in her left hand, a blue one in her right hand, printed with SALE and -70% in big red letters. A very long paper receipt hangs out of her pocket. (In this T-pose the carried bags and boxes stick straight out sideways from the hands, in line with the arms; paint them as such.)",
+    "views": {
+      "head_front": "Paint the face: grey-green undead skin, dark veins, sunken bloodshot eyes, a manic greedy grin with yellow teeth, smeared lipstick, the frizzy hair and crooked Santa hat.",
+      "back": "From behind: the back of the frizzy hair and Santa hat, the torn back of the Christmas cardigan with snowflakes, the jeans' back pockets, the bags."
+    }
+  },
+  "shopper_m": {
+    "name": "ShopperM",
+    "gender": "male",
+    "role": "game character (a common zombie enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.2,
+    "character": "A Black Friday zombie shopper: a skinny pathetic dad in his forties who camped outside the mall all night for a discounted waffle iron and died there. Undead skin: grey-green and blotchy with dark veins, sunken yellow bloodshot eyes, grey stubble, a slack drooling mouth with broken teeth, a black eye and a bloody nose from the stampede. A greasy brown comb-over. A plastic reindeer-antler headband (brown antlers, black band). A torn dark olive puffer parka with feathers coming out of the rips, one sleeve torn off at the elbow, open over a red knitted Christmas jumper with a white reindeer pattern, stained with blood and coffee. Dark blue jeans sagging off his bum, muddy. Grey trainers. In his right hand a cardboard box with a printed photo of a waffle iron and a big yellow 'DOORBUSTER -80%' sticker. In his left hand a crumpled yellow sales flyer. (In this T-pose the carried bags and boxes stick straight out sideways from the hands, in line with the arms; paint them as such.)",
+    "views": {
+      "head_front": "Paint the face: grey-green undead skin, sunken yellow eyes, black eye, bloody nose, grey stubble, slack drooling mouth with broken teeth, the comb-over and the antler headband.",
+      "back": "From behind: the comb-over, the antler headband, the torn olive parka with feathers spilling out, the sagging jeans, the waffle box."
+    }
+  },
+  "doorbuster": {
+    "name": "Doorbuster",
+    "gender": "male",
+    "role": "game character (a big brute enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.3,
+    "character": "The Doorbuster: a huge fat sweaty bloke in his fifties who smashes through mall doors at opening time, a human battering ram. Pale pink sweaty skin with a red angry face, a shaved head, a thick neck, small mean eyes, a bushy ginger moustache, a split lip, a bloody shard of glass stuck in his forehead. A black bicycle helmet with a red stripe. A tight ugly Christmas jumper, green with red and white zig-zags and a big knitted Santa face on the belly, stretched over his gut, riding up to show a strip of hairy belly. Black knee pads and elbow pads like a skateboarder. Grey tracksuit bottoms with white side stripes. Big white chunky trainers. On his back a huge cardboard box of a 75 inch flat-screen TV, printed with a picture of a TV and 'MEGA DEAL', tied on with orange ratchet straps across his chest.",
+    "views": {
+      "head_front": "Paint the face: red angry sweaty face, small mean eyes, bushy ginger moustache, split lip, a glass shard stuck in the forehead with a trickle of blood, the black bike helmet.",
+      "back": "From behind: the black bike helmet, the big flat-screen TV box strapped on his back with orange ratchet straps, the tracksuit bottoms and trainers."
+    }
+  },
+  "doorbuster_f": {
+    "name": "DoorbusterF",
+    "gender": "female",
+    "role": "game character (a big brute enemy)",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.3,
+    "character": "The Doorbuster (she): a huge furious woman in her fifties who flattens anyone between her and the last discounted air fryer. Pink sweaty skin, a red furious face with heavy blue eyeshadow, smudged red lipstick, a mole with a hair on her chin, gritted teeth. Big pink plastic hair curlers all over her bleached blonde hair with dark roots. A shiny purple quilted gilet over a tight leopard-print top stretched over her belly and huge bosom. Black elbow pads. Black stretchy leggings. Big white chunky trainers. In her right hand a cardboard box with a picture of an air fryer and a red 'LAST ONE!' sticker. A whistle on a cord round her neck. (In this T-pose the carried bags and boxes stick straight out sideways from the hands, in line with the arms; paint them as such.)",
+    "views": {
+      "head_front": "Paint the face: red furious face, blue eyeshadow, smudged red lipstick, gritted teeth, a hairy chin mole, the pink curlers in bleached hair.",
+      "back": "From behind: the pink curlers in the bleached hair, the purple quilted gilet's back, the leggings and trainers."
+    }
+  },
+  "elf_m": {
+    "name": "ElfM",
+    "gender": "male",
+    "role": "game character (a common enemy)",
+    "headz": 1.54,
+    "headcz": 1.68,
+    "scale": 2.6,
+    "character": "A cheeky Christmas elf henchman for a crude cartoon comedy brawler game, in a punk-rock leather look. A skinny young man with rosy cheeks, freckles, long pointy elf ears, ginger hair, a cheeky smirk and a black eye. Pale bare chest and arms, black leather straps crossed over his chest with a silver ring in the middle like a punk rocker, a black studded punk collar. Black shiny leather shorts. Red-and-white striped stockings. Green felt curly-toed elf shoes. Black leather wrist cuffs. A green elf hat with white fur trim. In his right hand a wooden paddle painted like a red-and-white candy cane with the word NAUGHTY on it.",
+    "views": {
+      "head_front": "Paint the face: rosy cheeks, freckles, cheeky smirk, a black eye, ginger hair, pointy ears, the green elf hat.",
+      "back": "From behind: the green elf hat, ginger hair, the leather straps across the back, the shiny leather shorts, striped stockings."
+    }
+  },
+  "elf_f": {
+    "name": "ElfF",
+    "gender": "female",
+    "role": "game character (a common enemy)",
+    "headz": 1.51,
+    "headcz": 1.65,
+    "scale": 2.6,
+    "character": "A very naughty Christmas elf, Mrs Claus' strict head of discipline in her leather dungeon, for an adults-only crude comedy game. A stern young woman with long pointy elf ears, heavy black eyeliner, dark red lipstick, a sneer, a beauty mark. A long blonde ponytail. A red elf hat with white fur trim. A shiny red latex elf dress with a short flared skirt trimmed with white fur, a wide black leather corset belt with silver buckles, a black studded collar with a silver ring. Long black latex opera gloves. Dark fishnet tights. Black shiny thigh-high high-heeled boots. In her right hand a short black whip handle with a tuft of gold Christmas tinsel strands as its lashes.",
+    "views": {
+      "head_front": "Paint the face: pointy ears, heavy black eyeliner, dark red lipstick, a stern sneer, a beauty mark, the blonde hair and red elf hat.",
+      "back": "From behind: the red elf hat, the long blonde ponytail, the red latex dress and corset belt laced at the back, fishnets and boots."
+    }
+  },
+  "gimp": {
+    "name": "Gimp",
+    "gender": "male",
+    "role": "game character (a common goblin enemy)",
+    "headz": 1.5,
+    "headcz": 1.66,
+    "scale": 2.2,
+    "character": "A goblin henchman for a cartoon comedy brawler game. He wears a full-body shiny black wetsuit with a full hood: the hood covers his whole head, with two small eye holes showing crazy yellow goblin eyes and a round red rubber ball where his mouth is. Big green warty goblin ears poke out of holes in the hood. A silver zip down the front over his pot belly. Bare green warty goblin hands with long dirty nails. A black studded dog collar with a gold jingle bell and a silver chain hanging from it. Black boots.",
+    "views": {
+      "head_front": "Paint the hood: shiny black, two small eye holes with crazy yellow goblin eyes, the red rubber ball at the mouth, green goblin ears.",
+      "back": "From behind: the shiny black latex hood and suit with a zip down the back of the hood, the green ears, the collar strap."
+    }
+  }
+}

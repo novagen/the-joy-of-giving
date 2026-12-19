@@ -84,7 +84,18 @@ function paintModel(root, def) {
 
 // ---------- the template for a type: loaded, recoloured, scaled, props attached ----------
 const templates = new Map();
-export function loadEnemyType(id) { return loadTemplate(id, ENEMY_TYPES[id], FAMILIES[ENEMY_TYPES[id].family]); }
+// A type with `models: [a, b, ...]` comes in several bodies (the Blender mobs: a he and a she...).
+// The template returned is the first body; tpl.alts holds all of them, and spawning picks one.
+export function loadEnemyType(id) {
+  const def = ENEMY_TYPES[id], fam = FAMILIES[def.family];
+  if (!def.models) return loadTemplate(id, def, fam);
+  if (!templates.has(id)) {
+    templates.set(id, Promise.all(def.models.map((m, i) => loadTemplate(id + '#' + i, { ...def, model: m }, fam)))
+      .then((alts) => ({ ...alts[0], alts })));
+  }
+  return templates.get(id);
+}
+const pickBody = (tpl, rand) => (tpl.alts ? tpl.alts[Math.floor(rand() * tpl.alts.length)] : tpl);
 // any rigged character (monsters, townsfolk): key caches it, def as in enemyTypes.js, fam = its clip names
 export function loadTemplate(key, def, fam) {
   if (templates.has(key)) return templates.get(key);
@@ -469,7 +480,7 @@ export async function spawnZoneEnemies(zone, nav, seed = 1) {
   const rand = rng(seed * 31 + 7);
   if (zone.packs?.length) {
     return placePacks(zone, nav, list, rand).map(({ e, x, z, pack }) => {
-      const en = vary(new Enemy(tpls[e.id], x, z, e), rand); en.pack = pack; return en;
+      const en = vary(new Enemy(pickBody(tpls[e.id], rand), x, z, e), rand); en.pack = pack; return en;
     });
   }
   const spots = pickSpots(zone, nav, list.length, seed);
@@ -478,7 +489,7 @@ export async function spawnZoneEnemies(zone, nav, seed = 1) {
   spots.sort((a, b) => Math.hypot(a.x - st.x, a.z - st.z) - Math.hypot(b.x - st.x, b.z - st.z));
   return list.sort((a, b) => (a.champion ? 1 : 0) - (b.champion ? 1 : 0)).slice(0, spots.length).map((e, i) => {
     const sp = e.champion ? spots[spots.length - 1] : spots[i];
-    return vary(new Enemy(tpls[e.id], sp.x, sp.z, e), rand);
+    return vary(new Enemy(pickBody(tpls[e.id], rand), sp.x, sp.z, e), rand);
   });
 }
 
