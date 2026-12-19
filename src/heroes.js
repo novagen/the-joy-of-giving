@@ -71,7 +71,7 @@ export async function makeHero(kind) {
   let weapon = { id: null, model: null, update: null };
 
   const hero = {
-    kind, root, name: def.name, speed: def.speed, lines: def.lines(), attackClip: def.attack,
+    kind, root, head: root.getObjectByName('Head'), name: def.name, speed: def.speed, lines: def.lines(), attackClip: def.attack,
     get busy() { return !!oneShot; },
     // remove from the scene (the whip's lashes live in world space next to the hero)
     detach() { root.removeFromParent(); whip?.holder.removeFromParent(); },

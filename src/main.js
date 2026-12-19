@@ -29,6 +29,10 @@ function updateCamOffset() { CAM_OFFSET.set(Math.sin(camYaw) * CAM_DIST, CAM_HEI
 updateCamOffset();
 let zoom = 1;
 const camTarget = new THREE.Vector3();
+const ZOOM_MIN = 0.55, ZOOM_MAX = 1.6, ISO_FOV = 32, FP_FOV = 72, ISO_NEAR = 0.5, FP_NEAR = 0.08;
+// First person: scroll in past the closest zoom (or press V) to dive into the hero's head.
+// yaw/pitch are the look direction (forward = sin/cos of yaw, like player.rot); blend eases 0 (iso) to 1 (eyes).
+const fp = { on: false, blend: 0, yaw: 0, pitch: -0.12, eyeY: 1.8, pushes: 0, noLock: false, hiddenOn: null };
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
@@ -387,7 +391,7 @@ function attack() {
   if (hero.busy || !player.alive) return;
   const w = WEAPONS[hero.weapon] || WEAPONS.fists;
   // turn toward the nearest monster in range (or the clicked one), so swings land
-  const t = player.target?.alive ? player.target : nearestEnemy(w.reach + 1.2);
+  const t = fp.on ? null : player.target?.alive ? player.target : nearestEnemy(w.reach + 1.2);
   if (t) player.rot = Math.atan2(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
   const clip = w.clips[combo++ % w.clips.length];
   const dur = hero.play(clip, w.speed);
@@ -471,6 +475,7 @@ function updateNums(dt) {
     if (n.follow) { n.p.x = n.follow.pos.x; n.p.z = n.follow.pos.z; n.p.y += dt * 0.08; } else n.p.y += dt * 1.1; // speech stays over its speaker
     if (n.t > n.life || !n.el.isConnected) { n.el.remove(); nums.splice(i, 1); continue; }
     tmp.copy(n.p).project(camera);
+    if (tmp.z > 1) { n.el.style.opacity = 0; continue; } // behind the camera (first person)
     n.el.style.transform = `translate(${((tmp.x + 1) / 2) * window.innerWidth}px, ${((1 - tmp.y) / 2) * window.innerHeight}px) translate(-50%, -50%)`;
     n.el.style.opacity = Math.min(1, (n.life - n.t) * 4);
   }
@@ -932,6 +937,7 @@ async function finale() {
 }
 
 async function playerDies(from) {
+  setFirstPerson(false);
   player.alive = false; player.hp = 0; player.path = []; player.target = null; marker.visible = false; renderOrb();
   swing = null; trail.on = false;
   hero.play('Death01', 0.9, { hold: true });
@@ -1031,7 +1037,7 @@ function updateMinimap(dt) {
   for (let j = pj - R; j <= pj + R; j++) for (let i = pi - R; i <= pi + R; i++) if (i >= 0 && j >= 0 && i < L.W && j < L.H && (i - pi) ** 2 + (j - pj) ** 2 <= R * R + 1) seen[j * L.W + i] = 1;
   const g = miniG, c = L.cell;
   g.clearRect(0, 0, 200, 200);
-  g.save(); g.translate(100, 100); g.rotate(camYaw); g.scale(2.6, 2.6); g.translate(-player.pos.x, -player.pos.z);
+  g.save(); g.translate(100, 100); g.rotate(fp.on ? fp.yaw + Math.PI : camYaw); g.scale(2.6, 2.6); g.translate(-player.pos.x, -player.pos.z);
   for (let j = 0; j < L.H; j++) for (let i = 0; i < L.W; i++) {
     if (!seen[j * L.W + i]) continue;
     const ch = L.get(i, j); if (ch === ' ') continue;
@@ -1117,6 +1123,7 @@ renderer.domElement.addEventListener('contextmenu', (ev) => ev.preventDefault())
 renderer.domElement.addEventListener('pointerdown', (ev) => {
   if (ev.button === 2) { rotating = true; rotLastX = ev.clientX; renderer.domElement.setPointerCapture?.(ev.pointerId); return; }
   if (ev.button !== 0) return;
+  if (fp.on) { fpPointerDown(ev); return; }
   if (!zone || player.transitioning) return;
   mouseDown = true; lastPointer = ev;
   const p = groundPoint(ev);
@@ -1135,11 +1142,17 @@ renderer.domElement.addEventListener('pointerdown', (ev) => {
 window.addEventListener('pointerup', (ev) => { if (ev.button === 2) rotating = false; else mouseDown = false; });
 window.addEventListener('pointermove', (ev) => {
   if (!rotating) return;
-  camYawTarget -= (ev.clientX - rotLastX) * 0.008; rotLastX = ev.clientX;
+  if (fp.on) fp.yaw -= (ev.clientX - rotLastX) * 0.008; else camYawTarget -= (ev.clientX - rotLastX) * 0.008;
+  rotLastX = ev.clientX;
 });
 renderer.domElement.addEventListener('pointermove', (ev) => {
   lastPointer = ev;
+  if (fp.on) { fpPointerMove(ev); return; }
   if (rotating) { hud.tip.style.display = 'none'; return; }
+  hover(ev);
+});
+// tooltips, the monster bar and the cursor for whatever is under ev (the mouse, or the crosshair in first person)
+function hover(ev) {
   if (!zone) return;
   const p = groundPoint(ev);
   const foe = enemyAt();
@@ -1172,13 +1185,21 @@ renderer.domElement.addEventListener('pointermove', (ev) => {
     hud.tip.innerHTML = `<span style="color:#ff5020">The Unholy Altar</span><small>${krampus.active ? 'Krampus is loose. Kill him.' : n >= all ? 'All eight trophies. Step on it to summon the final boss.' : `${n} / ${all} boss trophies. Every boss drops one.`}</small>`;
     renderer.domElement.style.cursor = 'pointer';
   } else { hud.tip.style.display = 'none'; renderer.domElement.style.cursor = 'crosshair'; }
-});
+}
 let holdTimer = 0, targetRepath = 0;
-window.addEventListener('wheel', (ev) => { zoom = Math.min(1.6, Math.max(0.55, zoom * (ev.deltaY > 0 ? 1.08 : 0.93))); }, { passive: true });
+window.addEventListener('wheel', (ev) => {
+  if (!ev.deltaY) return;
+  if (fp.on) { if (ev.deltaY > 0) setFirstPerson(false); return; }
+  // already as close as it goes: a couple more clicks in and you're behind the hero's eyes
+  if (ev.deltaY < 0 && zoom <= ZOOM_MIN + 1e-6) { if (++fp.pushes >= 2) setFirstPerson(true); return; }
+  fp.pushes = 0;
+  zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom * (ev.deltaY > 0 ? 1.08 : 0.93)));
+}, { passive: true });
 window.addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase();
   keys.add(k);
   if (k === 'c' && hero && !ev.repeat) swapHero();
+  if (k === 'v' && hero && !ev.repeat && !invOpen && !shopOpen) setFirstPerson(!fp.on);
   if (k === ' ' && hero && !ev.repeat && !player.transitioning) { ev.preventDefault(); player.target = null; attack(); }
   if (hero && !ev.repeat && /^[1-9]$/.test(k)) { const id = slots()[+k - 1]; if (id) equip(id); }
   if (k === 'escape' && shopOpen) { closeShop(); return; }
@@ -1192,6 +1213,112 @@ window.addEventListener('blur', () => keys.clear());
 hud.swap.addEventListener('click', () => swapHero());
 async function swapHero() { await setHero(heroKind === 'max' ? 'kandy' : 'max'); say(pick(hero.lines.enter), 2.5); }
 
+// ---------- first person ----------
+const fpHud = document.createElement('div'); fpHud.id = 'fp';
+fpHud.innerHTML = '<div class="cross"></div><div class="hint"></div>';
+document.getElementById('hud').appendChild(fpHud);
+const fpHint = fpHud.querySelector('.hint');
+const fpLocked = () => document.pointerLockElement === renderer.domElement;
+function renderFpHint() {
+  fpHint.textContent = fpLocked() ? 'Click to swing · WASD to move · scroll out or V to leave'
+    : fp.noLock ? 'Drag to look · click to swing · scroll out or V to leave'
+      : 'Click to grab the mouse and look around · scroll out or V to leave';
+}
+document.addEventListener('pointerlockchange', renderFpHint);
+function setFirstPerson(on) {
+  if (on === fp.on || !hero || !zone) return;
+  fp.on = on; fp.pushes = 0;
+  if (on) {
+    // keep looking the way the camera looked, so it reads as diving into the hero's head
+    fp.yaw = Math.atan2(-CAM_OFFSET.x, -CAM_OFFSET.z); fp.pitch = -0.12;
+    player.path = []; player.target = null; player.talkTo = null; marker.visible = false;
+    zoom = ZOOM_MIN;
+  } else {
+    // and back out behind the way you were looking
+    camYaw = camYawTarget = fp.yaw + Math.PI; updateCamOffset();
+    mouseDown = false;
+    if (fpLocked()) document.exitPointerLock();
+  }
+  hud.tip.style.display = 'none';
+  renderer.domElement.style.cursor = on ? 'none' : 'crosshair';
+  fpHud.classList.toggle('show', on);
+  renderFpHint();
+}
+function fpLook(dx, dy) {
+  fp.yaw -= dx * 0.0022;
+  fp.pitch = Math.max(-1.2, Math.min(1.1, fp.pitch - dy * 0.0022));
+}
+let fpDragX = 0, fpDragY = 0;
+function fpPointerDown(ev) {
+  if (ev.pointerType === 'mouse' && !fp.noLock && !fpLocked()) {
+    // the first click only grabs the mouse; if the browser says no, fall back to drag-to-look
+    try {
+      const r = renderer.domElement.requestPointerLock();
+      r?.catch?.(() => { fp.noLock = true; renderFpHint(); });
+    } catch { fp.noLock = true; renderFpHint(); }
+    return;
+  }
+  if (!zone || player.transitioning || !player.alive) return;
+  mouseDown = true; fpDragX = ev.clientX; fpDragY = ev.clientY;
+  fpAct();
+}
+function fpPointerMove(ev) {
+  if (fpLocked()) fpLook(ev.movementX || 0, ev.movementY || 0);
+  else if (mouseDown) { fpLook((ev.clientX - fpDragX) * 1.6, (ev.clientY - fpDragY) * 1.6); fpDragX = ev.clientX; fpDragY = ev.clientY; }
+}
+const center = () => ({ clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 });
+// click in first person: talk to whoever is under the crosshair if they're close, grab what's
+// there if it's close, otherwise swing at whatever is in front of you
+function fpAct() {
+  groundPoint(center()); // aims the raycaster through the crosshair
+  const near = (o, r) => Math.hypot(o.x - player.pos.x, o.z - player.pos.z) <= r;
+  const foe = enemyAt();
+  if (foe) { showFoe(foe); attack(); return; }
+  const npc = npcAt();
+  if (npc && near(npc.pos, talkReach(npc) + 0.6)) { mouseDown = false; talkTo(npc); return; }
+  const item = pickupAt();
+  if (item && near(item.position, 2.5)) { mouseDown = false; walkTo(item.position.x, item.position.z); marker.visible = false; return; }
+  attack();
+}
+const isoPos = new THREE.Vector3(), fpPos = new THREE.Vector3();
+const isoQ = new THREE.Quaternion(), fpQ = new THREE.Quaternion(), aim = new THREE.PerspectiveCamera();
+const headPos = new THREE.Vector3();
+let fpHoverT = 0;
+// In first person the head (hair, hat and all) shrinks to nothing so the camera can sit where the
+// eyes were; the rest of the body, the arms and whatever is in the fist stay, so you see yourself swing.
+function hideHead(on) {
+  const want = on ? hero : null;
+  if (fp.hiddenOn && fp.hiddenOn !== want) fp.hiddenOn.head?.scale.setScalar(1);
+  if (want?.head) want.head.scale.setScalar(0.001); // every frame: an animation may have reset it
+  fp.hiddenOn = want;
+}
+function updateCamera(dt) {
+  isoPos.copy(camTarget).addScaledVector(CAM_OFFSET, zoom);
+  fp.blend = Math.max(0, Math.min(1, fp.blend + (fp.on ? dt : -dt) / 0.55));
+  if (fpLocked() && (!fp.on || invOpen || shopOpen)) document.exitPointerLock();
+  if (fp.blend <= 0) {
+    camera.position.copy(isoPos); camera.lookAt(camTarget);
+  } else {
+    aim.position.copy(isoPos); aim.lookAt(camTarget); isoQ.copy(aim.quaternion);
+    // eyes: the head bone's height (so walking bobs a little), a hand's width in front of the face
+    const head = hero.head;
+    const y = head ? head.getWorldPosition(headPos).y + 0.06 : 1.8;
+    fp.eyeY += (y - fp.eyeY) * Math.min(1, dt * 10);
+    const sy = Math.sin(fp.yaw), cy = Math.cos(fp.yaw), cp = Math.cos(fp.pitch);
+    fpPos.set(player.pos.x + sy * 0.14, fp.eyeY, player.pos.z + cy * 0.14);
+    aim.position.copy(fpPos); aim.lookAt(fpPos.x + sy * cp, fpPos.y + Math.sin(fp.pitch), fpPos.z + cy * cp); fpQ.copy(aim.quaternion);
+    const s = fp.blend * fp.blend * (3 - 2 * fp.blend);
+    camera.position.lerpVectors(isoPos, fpPos, s);
+    camera.quaternion.slerpQuaternions(isoQ, fpQ, s);
+  }
+  const s = fp.blend * fp.blend * (3 - 2 * fp.blend);
+  const fov = ISO_FOV + (FP_FOV - ISO_FOV) * s, near = ISO_NEAR + (FP_NEAR - ISO_NEAR) * s;
+  if (camera.fov !== fov || camera.near !== near) { camera.fov = fov; camera.near = near; camera.updateProjectionMatrix(); }
+  hideHead(fp.blend > 0.75);
+  // what's under the crosshair: monster bar, names and door labels
+  if (fp.on && fp.blend >= 1 && (fpHoverT -= dt) <= 0) { fpHoverT = 0.1; hover(center()); renderer.domElement.style.cursor = 'none'; }
+}
+
 // ---------- loop ----------
 const tmp = new THREE.Vector3();
 const FWD = new THREE.Vector3(), RIGHT = new THREE.Vector3(); // screen-up / screen-right on the ground
@@ -1202,11 +1329,17 @@ function tick() {
     let moving = false;
     const move = new THREE.Vector3();
     // camera yaw: Q/E keys and right-drag ease toward the target
-    if (keys.has('q')) camYawTarget += dt * 2.2;
-    if (keys.has('e')) camYawTarget -= dt * 2.2;
+    if (fp.on) { // Q/E turn your head
+      if (keys.has('q')) fp.yaw += dt * 2.2;
+      if (keys.has('e')) fp.yaw -= dt * 2.2;
+    } else {
+      if (keys.has('q')) camYawTarget += dt * 2.2;
+      if (keys.has('e')) camYawTarget -= dt * 2.2;
+    }
     camYaw += (camYawTarget - camYaw) * (1 - Math.exp(-dt * 12));
     updateCamOffset();
-    FWD.set(-CAM_OFFSET.x, 0, -CAM_OFFSET.z).normalize();
+    if (fp.on) FWD.set(Math.sin(fp.yaw), 0, Math.cos(fp.yaw));
+    else FWD.set(-CAM_OFFSET.x, 0, -CAM_OFFSET.z).normalize();
     RIGHT.set(-FWD.z, 0, FWD.x);
     if (!player.transitioning && player.alive) {
       if (keys.has('w') || keys.has('arrowup')) move.add(FWD);
@@ -1214,7 +1347,8 @@ function tick() {
       if (keys.has('d') || keys.has('arrowright')) move.add(RIGHT);
       if (keys.has('a') || keys.has('arrowleft')) move.sub(RIGHT);
       // hold mouse to keep walking toward cursor (Diablo style)
-      if (mouseDown && lastPointer && !player.target) { holdTimer += dt; if (holdTimer > 0.25) { holdTimer = 0.12; const p = groundPoint(lastPointer); if (p && !doorAt(lastPointer, p)) walkTo(p.x, p.z); } } else holdTimer = 0;
+      if (fp.on) { if (mouseDown && !hero.busy && !invOpen && !shopOpen) attack(); } // hold to keep swinging
+      else if (mouseDown && lastPointer && !player.target) { holdTimer += dt; if (holdTimer > 0.25) { holdTimer = 0.12; const p = groundPoint(lastPointer); if (p && !doorAt(lastPointer, p)) walkTo(p.x, p.z); } } else holdTimer = 0;
       // clicked a monster: walk up to it and hit it (keeps swinging while the button is held)
       const tg = player.target;
       if (tg && !tg.alive) player.target = null;
@@ -1250,6 +1384,7 @@ function tick() {
       let diff = want - player.rot; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       player.rot += diff * Math.min(1, dt * 14);
     }
+    if (fp.on && player.alive) player.rot = fp.yaw; // the body faces where you look, so swings go there
     hero.root.position.copy(player.pos); hero.root.rotation.y = player.rot;
     heroLight.position.set(player.pos.x, 3.2, player.pos.z);
     hero.update(dt, { moving, talking: t < bubbleUntil - 0.3 });
@@ -1284,13 +1419,13 @@ function tick() {
     marker.material.opacity = 0.5 + 0.3 * Math.sin(t * 8);
     // camera follow
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
-    camera.position.copy(camTarget).addScaledVector(CAM_OFFSET, zoom);
-    camera.lookAt(camTarget);
+    updateCamera(dt);
     if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 0.8); }
     // bubble
     if (t > bubbleUntil) hud.bubble.style.display = 'none';
     else {
       tmp.copy(player.pos); tmp.y = 2.6; tmp.project(camera);
+      if (fp.blend > 0.5) tmp.set(0, -0.45, 0); // your own words, low on the screen in first person
       hud.bubble.style.left = ((tmp.x + 1) / 2) * window.innerWidth + 'px';
       hud.bubble.style.top = ((1 - tmp.y) / 2) * window.innerHeight + 'px';
     }
@@ -1325,5 +1460,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { get nav() { return nav; }, npcCtx, inv, prog, openShop: () => openShop(zone.npcs?.find((n) => n.def.shop)), closeShop, get npcs() { return zone?.npcs || []; }, addKr, renderShop, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { get nav() { return nav; }, npcCtx, inv, prog, openShop: () => openShop(zone.npcs?.find((n) => n.def.shop)), closeShop, get npcs() { return zone?.npcs || []; }, addKr, renderShop, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, fp, setFirstPerson, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;
