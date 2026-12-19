@@ -19,6 +19,26 @@ export const glow = (color, intensity = 2) =>
 // toggling transparency needs a shader recompile in three.js, so only flag it on change
 function setTransparent(m, v) { if (m.transparent !== v) { m.transparent = v; m.needsUpdate = true; } }
 
+// how see-through a wall, building or prop gets while it hides the hero
+export const SEE_THROUGH = 0.3;
+// points on the hero that must stay visible: [sideways (in camera-right units), height]
+const HERO_PTS = [[0, 0.25], [0, 0.9], [0, 1.6], [-1, 0.9], [1, 0.9]];
+const HERO_RAYS = HERO_PTS.map(() => ({ ray: new THREE.Ray(), far: 0 }));
+// Rays from a few points on the hero (feet, middle, head, and a third of a metre to either side)
+// to the camera. Whatever a ray passes through hides (part of) the hero.
+export function heroRays(player, camera) {
+  const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, l = Math.hypot(dx, dz) || 1;
+  const sx = -dz / l * 0.3, sz = dx / l * 0.3;
+  HERO_PTS.forEach(([side, y], n) => {
+    const r = HERO_RAYS[n];
+    r.ray.origin.set(player.pos.x + side * sx, y, player.pos.z + side * sz);
+    r.ray.direction.copy(camera.position).sub(r.ray.origin);
+    r.far = r.ray.direction.length(); r.ray.direction.divideScalar(r.far || 1);
+    r.ray.origin.addScaledVector(r.ray.direction, 0.25); r.far -= 0.25; // skip the hero's own skin
+  });
+  return HERO_RAYS;
+}
+
 const DIRS = {
   n: { nx: 0, nz: 1 }, // door on the north (-z) wall, walk north (-z) into it, room interior is +z of it
   s: { nx: 0, nz: -1 },
@@ -255,81 +275,87 @@ export class ZoneKit {
 
   // A door in a building's front fades together with the building.
   linkDoor(obj, door) {
-    const o = this.occluders?.find((e) => e.obj === obj);
-    if (o) o.doors.push(door);
+    const e = this.seeThroughs?.find((o) => o.key === obj);
+    if (e) e.doors.push(door);
   }
 
   spawn(id, x, z) { this.spawns[id] = { x, z }; }
 
-  // Big things (buildings) that fade out when they stand between the camera and the hero.
-  occluder(obj, { side = null, mode = 'fade' } = {}) {
-    if (!this.occluders) {
-      this.occluders = [];
-      // A building only counts as "in the way" when its real shape (not its bounding
-      // box) lies on the line from some part of the hero to the camera. Standing in
-      // front of a building never hides it.
-      const rc = new THREE.Raycaster(), from = new THREE.Vector3(), dir = new THREE.Vector3();
-      const HERO_PTS = [0.25, 0.9, 1.6], SKIN = 0.25;
-      const hides = (o, player, camera) => {
-        for (const y of HERO_PTS) {
-          from.set(player.pos.x, y, player.pos.z);
-          const maxD = camera.position.distanceTo(from);
-          dir.copy(camera.position).sub(from).normalize();
-          rc.ray.origin.copy(from); rc.ray.direction.copy(dir); rc.near = SKIN; rc.far = maxD;
-          if (!rc.ray.intersectsBox(o.box)) continue;
-          if (rc.intersectObjects(o.proxy, false).length) return true;
+  /*
+   * See-through. Walls, buildings and big props stay solid, and only one that actually hides the
+   * hero from the camera goes semi-transparent (SEE_THROUGH), turning solid again once the hero
+   * steps out from behind it. Nothing is cut down or hidden by distance.
+   */
+  // Gives every mesh under objs its own material so it can be faded on its own.
+  fadeable(objs) {
+    const e = { mats: [], bulbs: [], f: 1 };
+    for (const obj of objs) obj.traverse((m) => {
+      if (!m.isMesh || !m.material) return;
+      if (this.blinkMats.includes(m.material)) { e.bulbs.push(m); return; }
+      if (!m.userData.ownMat) { m.material = m.material.clone(); m.userData.ownMat = true; }
+      const mt = m.material;
+      e.mats.push({ m: mt, base: mt.opacity, tr: mt.transparent, dw: mt.depthWrite });
+    });
+    return e;
+  }
+
+  setFade(e, f) {
+    if (f === e.f) return;
+    e.f = f;
+    for (const { m, base, tr, dw } of e.mats) { m.opacity = base * f; setTransparent(m, tr || f < 0.99); m.depthWrite = dw && f > 0.99; }
+    for (const b of e.bulbs) b.visible = f > 0.6;
+  }
+
+  // test: the objects whose shape counts as "in the way"; fade: what goes see-through with them.
+  seeThrough({ key = null, test, fade = test, doors = [] }) {
+    if (!this.seeThroughs) {
+      this.seeThroughs = [];
+      // Something only counts as "in the way" when its real shape (not its bounding box) lies on
+      // the line from some part of the hero to the camera. Standing in front of it never fades it.
+      const rc = new THREE.Raycaster();
+      const hides = (e, rays) => {
+        for (const r of rays) {
+          if (!r.ray.intersectsBox(e.box)) continue;
+          rc.ray.copy(r.ray); rc.near = 0; rc.far = r.far;
+          if (rc.intersectObjects(e.proxy, false).length) return true;
         }
         return false;
       };
       this.update((dt, t, player, camera) => {
         if (!camera || !player) return;
-        for (const o of this.occluders) {
-          const blocking = hides(o, player, camera);
-          const wallCut = o.side && this.wallCut ? this.wallCut(o.side) : 0; // 1 = its wall is cut away
-          const target = blocking ? 0.15 : 1 - 0.85 * wallCut;
-          o.fade += (target - o.fade) * Math.min(1, dt * 8);
-          if (o.mode === 'cut') { // buildings: cut down to a stub like the room walls, stay solid
-            const sy = 0.12 + 0.88 * (o.fade - 0.15) / 0.85;
-            o.obj.scale.y = sy;
-            const showTop = sy > 0.5; // roofs, steeples and the like vanish while cut
-            if (showTop !== o.showTop) { o.showTop = showTop; o.obj.children.forEach((c) => { if (c.userData.top || c.userData.extra) c.visible = showTop; }); }
-            for (const d of o.doors) d.group.scale.y = sy;
-            continue;
-          }
-          const solid = o.fade > 0.5;
-          if (solid !== o.solid) { o.solid = solid; for (const m of o.meshes) m.castShadow = solid && m.userData.cast; }
-          for (const m of o.mats) { m.opacity = o.fade; setTransparent(m, o.fade < 0.99); m.depthWrite = o.fade > 0.5; }
-          for (const b of o.bulbs) b.visible = o.fade > 0.6;
-          for (const d of o.doors) this.setDoorFade(d, o.fade);
+        const rays = heroRays(player, camera);
+        for (const e of this.seeThroughs) {
+          const target = hides(e, rays) ? SEE_THROUGH : 1;
+          let f = e.fade.f + (target - e.fade.f) * Math.min(1, dt * 8);
+          if (Math.abs(f - target) < 0.01) f = target;
+          this.setFade(e.fade, f);
+          for (const d of e.doors) this.setDoorFade(d, f);
         }
       });
     }
-    const mats = [], bulbs = [], meshes = [];
-    if (mode !== 'cut') obj.traverse((m) => {
-      if (!m.isMesh) return;
-      m.userData.cast = m.castShadow; meshes.push(m);
-      if (this.blinkMats.includes(m.material)) { bulbs.push(m); return; }
-      m.material = m.material.clone(); mats.push(m.material);
-    });
-    obj.updateMatrixWorld(true);
-    // Frozen full-size copy of the shape, used only for the hiding test, so cutting
-    // the building down never changes the answer (no flicker).
-    const proxy = [];
-    obj.traverse((m) => {
-      if (!m.isMesh || !m.geometry) return;
-      const p = new THREE.Mesh(m.geometry, PROXY_MAT);
-      p.matrixAutoUpdate = false; p.matrixWorld.copy(m.matrixWorld); proxy.push(p);
-    });
-    this.occluders.push({ obj, side, mode, proxy, box: new THREE.Box3().setFromObject(obj, true), mats, bulbs, meshes, doors: [], fade: 1, solid: true });
-    return obj;
+    const proxy = [], box = new THREE.Box3();
+    for (const obj of test) {
+      obj.updateMatrixWorld(true);
+      box.expandByObject(obj, true);
+      obj.traverse((m) => {
+        if (!m.isMesh || !m.geometry) return;
+        const p = new THREE.Mesh(m.geometry, PROXY_MAT);
+        p.matrixAutoUpdate = false; p.matrixWorld.copy(m.matrixWorld); proxy.push(p);
+      });
+    }
+    const e = { key, proxy, box, fade: this.fadeable(fade), doors };
+    this.seeThroughs.push(e);
+    return e;
   }
 
+  // Big things (buildings, tall props) that go see-through when they stand between the camera and the hero.
+  occluder(obj) { this.seeThrough({ key: obj, test: [obj] }); return obj; }
+
   /*
-   * Room: four walls on the bounds with gaps for doors. Whichever walls face the
-   * camera are cut down so you can see in (Diablo/Sims style). This follows the
-   * camera as it rotates.
+   * Room: four walls on the bounds with gaps for doors. They stay up; a wall that hides the hero
+   * goes see-through, together with the doors in it and whatever hangs on it.
    */
-  room({ wallMat, h = 3.4, low = 0.55, t = 0.35, trim = null } = {}) {
+  room({ wallMat, h = 3.4, t = 0.35, trim = null } = {}) {
     const b = this.bounds;
     const gaps = { n: [], s: [], w: [], e: [] };
     for (const d of this.doors) if (gaps[d.side]) gaps[d.side].push(d.side === 'n' || d.side === 's' ? [d.x - d.w / 2, d.x + d.w / 2] : [d.z - d.w / 2, d.z + d.w / 2]);
@@ -340,63 +366,48 @@ export class ZoneKit {
       if (cur < a1) segs.push([cur, a1]);
       return segs;
     };
-    const walls = { n: [], s: [], w: [], e: [] };
+    const walls = { n: [], s: [], w: [], e: [] }, trims = { n: [], s: [], w: [], e: [] };
     const wall = (side, horiz, fixed, a0, a1) => {
       const len = a1 - a0; if (len < 0.05) return;
       const mid = (a0 + a1) / 2;
       walls[side].push(horiz ? this.box(len, h, t, wallMat, mid, 0, fixed) : this.box(t, h, len, wallMat, fixed, 0, mid));
       if (trim) {
-        if (horiz) this.box(len, 0.25, t + 0.06, trim, mid, 0, fixed, { collide: false });
-        else this.box(t + 0.06, 0.25, len, trim, fixed, 0, mid, { collide: false });
+        if (horiz) trims[side].push(this.box(len, 0.25, t + 0.06, trim, mid, 0, fixed, { collide: false }));
+        else trims[side].push(this.box(t + 0.06, 0.25, len, trim, fixed, 0, mid, { collide: false }));
       }
     };
     run(b.minX, b.maxX, gaps.n).forEach(([a, c]) => wall('n', true, b.minZ, a, c));
     run(b.minX, b.maxX, gaps.s).forEach(([a, c]) => wall('s', true, b.maxZ, a, c));
     run(b.minZ, b.maxZ, gaps.w).forEach(([a, c]) => wall('w', false, b.minX, a, c));
     run(b.minZ, b.maxZ, gaps.e).forEach(([a, c]) => wall('e', false, b.maxX, a, c));
-    const wallDoors = this.doors.filter((d) => walls[d.side]);
-    const wallSet = new Set(Object.values(walls).flat());
-    let mounted = null;
-    const OUT = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
-    const cut = { n: 1, s: 1, w: 1, e: 1 };
-    const lowS = low / h;
-    this.wallCut = (side) => (1 - cut[side]) / (1 - lowS);
-    this.update((dt, t2, player, camera) => {
-      if (!camera || !player) return;
-      const cx = camera.position.x - player.pos.x, cz = camera.position.z - player.pos.z;
-      const len = Math.hypot(cx, cz) || 1;
+    const wallSet = new Set([...Object.values(walls).flat(), ...Object.values(trims).flat()]);
+    // the zone hangs pictures, signs and lights on the walls after this, so wire it up in finish()
+    (this.pending ||= []).push(() => {
+      const mounted = this.findWallMounted(b, wallSet);
       for (const side in walls) {
-        const facing = (OUT[side][0] * cx + OUT[side][1] * cz) / len > 0.2;
-        const target = facing ? lowS : 1;
-        cut[side] += (target - cut[side]) * Math.min(1, dt * 8);
-        for (const m of walls[side]) { m.scale.y = cut[side]; m.position.y = (h * cut[side]) / 2; }
-      }
-      for (const d of wallDoors) this.setDoorFade(d, 0.15 + 0.85 * (cut[d.side] - lowS) / (1 - lowS));
-      // things hung on a wall (signs, pictures, windows, light strings, chains) go with it
-      if (!mounted) mounted = this.findWallMounted(b, low, wallSet);
-      for (const m of mounted) {
-        const f = 1 - 0.9 * this.wallCut(m.side);
-        if (m.bulb) m.obj.visible = f > 0.6;
-        else { m.obj.material.opacity = m.base * f; setTransparent(m.obj.material, f < 0.99 || m.base < 1); m.obj.material.depthWrite = f > 0.5 && m.base >= 1; }
+        if (!walls[side].length) continue;
+        const doors = this.doors.filter((d) => d.side === side && d.group);
+        this.seeThrough({
+          test: [...walls[side], ...doors.map((d) => d.group)],
+          fade: [...walls[side], ...trims[side], ...mounted.filter((m) => m.side === side).map((m) => m.obj)],
+          doors,
+        });
       }
     });
   }
 
-  findWallMounted(b, low, wallSet) {
-    const out = [], skip = new Set((this.occluders || []).map((o) => o.obj));
+  findWallMounted(b, wallSet) {
+    const out = [], skip = new Set((this.seeThroughs || []).map((o) => o.key));
     for (const d of this.doors) if (d.group) skip.add(d.group);
     const near = 0.75;
     for (const o of this.group.children) {
-      if (!o.isMesh || wallSet.has(o) || skip.has(o)) continue;
+      if (!(o.isMesh || o.isGroup) || wallSet.has(o) || skip.has(o)) continue;
       const p = o.position;
-      if (p.y < low + 0.3) continue;
+      if (p.y < 0.85) continue;
       let side = null;
       if (Math.abs(p.z - b.minZ) < near) side = 'n'; else if (Math.abs(p.z - b.maxZ) < near) side = 's';
       else if (Math.abs(p.x - b.minX) < near) side = 'w'; else if (Math.abs(p.x - b.maxX) < near) side = 'e';
-      if (!side) continue;
-      if (this.blinkMats.includes(o.material)) { out.push({ obj: o, side, bulb: true }); continue; }
-      o.material = o.material.clone();
-      out.push({ obj: o, side, base: o.material.opacity });
+      if (side) out.push({ obj: o, side });
     }
     return out;
   }
@@ -430,6 +441,8 @@ export class ZoneKit {
   }
 
   finish() {
+    for (const fn of this.pending || []) fn();
+    this.pending = null;
     return {
       def: this.def,
       group: this.group,
@@ -438,7 +451,6 @@ export class ZoneKit {
       spawns: this.spawns,
       bounds: this.bounds,
       updaters: this.updaters,
-      occluders: this.occluders || [],
       layout: this.layout || null, // dungeon zones: the parsed ASCII map (minimap, spawns)
       packs: this.packs || null, // dungeon zones: where monster packs stand
       bossSpot: this.bossSpot || null,
