@@ -53,18 +53,20 @@ export const ENEMY_TYPES = {
     lines: ['HO. HO. HOLD STILL.', 'Sit on my lap. SIT.', "You're on the list. The OTHER list.", "WHAT'S UNDER THE TREE? A BOXING GLOVE FROM FUCKING ME!", 'Everyone gets a punch in the face!'],
   },
   // ---------- 3: Baste the Beast (the kitchen) ----------
+  // The kitchen, bakery and hoarfrost mobs are modelled in Blender on their own Quaternius rigs and
+  // clips (tools/mobs/beasts), two bodies each, flat colours, no paint or props here.
   turkey: {
-    name: 'Undercooked Turkey', model: 'chicken', family: 'blob', h: 1.05, hp: 14, dmg: [2, 5], walk: 1.0, run: 3.0, reach: 0.6, rate: 1.2, fx: 'blood',
-    paint: { Chicken_Main: 0xf0b0a0, Chicken_Red: 0xb02a10 }, runAnim: 1.8,
-    lines: ['GOBBLE GOBBLE MOTHERFUCKER', '*salmonella noises*'],
+    name: 'Undercooked Turkey', models: ['mob_turkey', 'mob_turkey_b'], family: 'blob', h: 1.1, hp: 14, dmg: [2, 5], walk: 1.0, run: 3.0, reach: 0.6, rate: 1.2, fx: 'blood',
+    runAnim: 1.8,
+    lines: ['GOBBLE GOBBLE MOTHERFUCKER', '*salmonella noises*', 'Untie me, you kinky bastard!', 'Get your hand OUT of there!'],
   },
   gravy: {
-    name: 'Gravy Blob', model: 'greenblob', family: 'blob', h: 0.85, hp: 10, dmg: [2, 3], walk: 0.8, run: 2.4, reach: 0.5, rate: 1.1, fx: 'glogg',
-    paint: { Green_Main: 0x6a3a14 }, runAnim: 1.6, lines: ['*lumpy bubbling*'],
+    name: 'Gravy Blob', models: ['mob_gravy', 'mob_gravy_b'], family: 'blob', h: 1.0, hp: 10, dmg: [2, 3], walk: 0.8, run: 2.4, reach: 0.5, rate: 1.1, fx: 'glogg',
+    runAnim: 1.6, lines: ['*lumpy bubbling*', 'Nobody served sweetcorn.', 'I have a skin on me and I am not ashamed.'],
   },
   ham: {
-    name: 'Christmas Ham Jelly', model: 'pinkblob', family: 'blob', h: 0.95, hp: 16, dmg: [2, 4], walk: 0.8, run: 2.2, reach: 0.5, rate: 1.2, fx: 'blood',
-    paint: { Pink_Main: 0xe88a8a, Pink_Secondary: 0xfff0e0 }, runAnim: 1.5, lines: ['*wobbles aggressively*'],
+    name: 'Christmas Ham Jelly', models: ['mob_ham', 'mob_ham_b'], family: 'blob', h: 1.1, hp: 16, dmg: [2, 4], walk: 0.8, run: 2.2, reach: 0.5, rate: 1.2, fx: 'blood',
+    runAnim: 1.5, lines: ['*wobbles aggressively*', 'Eyes up here, the pineapples are taken.', 'Get your fork out of my arse.'],
   },
   beast: {
     name: 'THE BEAST', model: 'boss_beast', family: 'human', h: 2.3, hp: 90, dmg: [5, 9], walk: 0.8, run: 2.4, reach: 1.0, rate: 1.5, radius: 0.75, fx: 'crumbs',
@@ -73,18 +75,16 @@ export const ENEMY_TYPES = {
   },
   // ---------- 4: Merry or Else (the bakery) ----------
   gingerninja: {
-    name: 'Gingerdread Ninja', model: 'ninja', family: 'big', h: 1.6, hp: 20, dmg: [3, 6], walk: 1.2, run: 3.4, reach: 0.95, rate: 1.1, fx: 'crumbs',
-    paint: { Ninja_Main: COOKIE, Ninja_Secondary: ICING, Belt: 0xd0101a, Gold: 0x30b040, Birb_Secondary: 0xd0d0d0 },
-    lines: ['Run run as fast as you... no.', 'Not the gumdrop buttons!'],
+    name: 'Gingerdread Ninja', models: ['mob_gingerninja', 'mob_gingerninja_b'], family: 'big', h: 1.6, hp: 20, dmg: [3, 6], walk: 1.2, run: 3.4, reach: 0.95, rate: 1.1, fx: 'crumbs',
+    lines: ['Run run as fast as you... no.', 'Not the gumdrop buttons!', 'Read my back, fatty.', 'These raisins are NOT for you.'],
   },
   gingerbunny: {
-    name: 'Gingerbread Bunny', model: 'bunny', family: 'big', h: 1.7, hp: 22, dmg: [3, 6], walk: 1.0, run: 3.0, reach: 0.9, rate: 1.3, fx: 'crumbs',
-    paint: { Bunny_Main: COOKIE, Bunny_Secondary: ICING, 'Material.024': 0xd0101a, 'Material.011': 0x30b040 },
-    lines: ['Merry. Or. ELSE.', 'Bite my ears off. I dare you.'],
+    name: 'Gingerbread Bunny', models: ['mob_gingerbunny', 'mob_gingerbunny_b'], family: 'big', h: 1.7, hp: 22, dmg: [3, 6], walk: 1.0, run: 3.0, reach: 0.9, rate: 1.3, fx: 'crumbs',
+    lines: ['Merry. Or. ELSE.', 'Bite my ears off. I dare you.', 'Somebody already did. HE IS DEAD NOW.', 'Centrefold of the Advent calendar, baby.'],
   },
   gumdrop: {
-    name: 'Gumdrop Goon', model: 'mushnub', family: 'blob', h: 1.0, hp: 12, dmg: [2, 4], walk: 0.9, run: 2.6, reach: 0.5, rate: 1.1, fx: 'candy',
-    paint: { MushroomKing_Main: 0xe01870, MushroomKing_Secondary: 0xfff0d8 }, runAnim: 1.6, lines: ['*sticky squelching*'],
+    name: 'Gumdrop Goon', models: ['mob_gumdrop', 'mob_gumdrop_b'], family: 'blob', h: 1.05, hp: 12, dmg: [2, 4], walk: 0.9, run: 2.6, reach: 0.5, rate: 1.1, fx: 'candy',
+    runAnim: 1.6, lines: ['*sticky squelching*', 'Five second rule, pal.', 'That is not my hair.'],
   },
   muffinking: {
     name: 'The Muffin King', model: 'boss_muffinking', family: 'human', h: 2.5, hp: 95, dmg: [6, 10], walk: 0.8, run: 2.2, reach: 1.1, rate: 1.6, radius: 0.65, fx: 'crumbs',
@@ -160,18 +160,17 @@ export const ENEMY_TYPES = {
   },
   // ---------- 8: Hoarfrost (the frozen neighbour's) ----------
   yeti: {
-    name: 'Abominable Snowman', model: 'yeti', family: 'big', h: 2.5, hp: 50, dmg: [6, 10], walk: 0.9, run: 2.6, reach: 1.1, rate: 1.6, radius: 0.6, fx: 'ice',
-    paint: { Yeti_Main: 0xf4f8ff, Yeti_Secondary: 0x8ab8e0 },
-    lines: ['On the twelfth day of Christmas my snowman gave to me...', '*cold, wet breathing*'],
+    name: 'Abominable Snowman', models: ['mob_yeti', 'mob_yeti_b'], family: 'big', h: 2.6, hp: 50, dmg: [6, 10], walk: 0.9, run: 2.6, reach: 1.1, rate: 1.6, radius: 0.6, fx: 'ice',
+    lines: ['On the twelfth day of Christmas my snowman gave to me...', '*cold, wet breathing*', "Don't eat the yellow snow. It's MINE.", '*hic* ...one more glogg... *BLEURGH*'],
   },
   feralreindeer: {
-    name: 'Feral Reindeer', model: 'stag', family: 'deer', h: 2.3, hp: 38, dmg: [5, 9], walk: 1.0, run: 4.0, reach: 1.1, rate: 1.4, radius: 0.55, fx: 'blood', turn: 5,
-    lines: ['*the reindeer scream*', '*hooves on the roof*'],
+    name: 'Feral Reindeer', models: ['mob_feralreindeer', 'mob_feralreindeer_b'], family: 'deer', h: 2.3, hp: 38, dmg: [5, 9], walk: 1.0, run: 4.0, reach: 1.1, rate: 1.4, radius: 0.55, fx: 'blood', turn: 5,
+    lines: ['*the reindeer scream*', '*hooves on the roof*', '*electrical humming*'],
   },
   frostwolf: {
-    name: 'Frost Wolf', model: 'wolf', family: 'deer', h: 1.25, hp: 26, dmg: [4, 7], walk: 1.2, run: 4.2, reach: 0.8, rate: 1.0, fx: 'ice',
-    anims: { attack: ['Attack'] }, paint: { Main: 0xd8e8f4, Main_Light: 0xffffff },
-    lines: ['*howls Silent Night*'],
+    name: 'Frost Wolf', models: ['mob_frostwolf', 'mob_frostwolf_b'], family: 'deer', h: 1.3, hp: 26, dmg: [4, 7], walk: 1.2, run: 4.2, reach: 0.8, rate: 1.0, fx: 'ice',
+    anims: { attack: ['Attack'] },
+    lines: ['*howls Silent Night*', '*chews elf*', 'Who is a good boy? NOT ME.'],
   },
   rudolph: {
     // modelled in Blender (tools/blender-bosses): nuclear nose, machine guns, fairy lights and a thong in the antlers
