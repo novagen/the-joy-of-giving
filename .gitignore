@@ -5,3 +5,5 @@ dist-single
 .DS_Store
 tools/enemies/vendor/
 __pycache__/
+tools/mobs/beasts/vendor
+tools/mobs/beasts/out/
