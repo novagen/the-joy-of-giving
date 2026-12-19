@@ -42,11 +42,8 @@ const MODELS = {
   bat_demon: ['Flying_Demon.gltf', FLY],
   stag: ['Stag.gltf', DEER],
   wolf: ['Wolf.gltf', ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact1', 'Death']],
-  elf_m: ['Elf_Male.glb', null],
-  elf_f: ['Elf_Female.glb', null],
   orc_m: ['Orc_Male.glb', null],
   imp: ['Imp.glb', null],
-  puglin: ['Puglin.glb', null],
   // the shared humanoid library: UAL2 (zombie walk, hooks, knockback) on the same skeleton as the heroes
   anims2: ['UAL2_Standard.glb', ['Zombie_Walk_Fwd_Loop', 'Zombie_Idle_Loop', 'Zombie_Scratch', 'Melee_Hook', 'Hit_Knockback', 'Sword_Regular_A', 'OverhandThrow', 'Idle_FoldArms_Loop'], { animOnly: true }],
 };

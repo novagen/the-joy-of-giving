@@ -10,12 +10,17 @@ const q = new URLSearchParams(location.search);
 const NPC = q.has('npc');
 const types = (q.get('types') || Object.keys(NPC ? NPC_TYPES : ENEMY_TYPES).join(',')).split(',');
 const animKey = q.get('anim') || 'idle', t = +(q.get('t') || 0.3), view = q.get('view') || 'q';
-const cols = Math.min(types.length, +(q.get('cols') || 6)), rows = Math.ceil(types.length / cols), S = +(q.get('s') || 230);
+// types with several bodies (models: [...]) show each of them
+const cells = [];
+for (const id of types) {
+  const t = NPC ? await loadNpcType(id) : await loadEnemyType(id);
+  for (const tpl of t.alts || [t]) cells.push([id, tpl]);
+}
+const cols = Math.min(cells.length, +(q.get('cols') || 6)), rows = Math.ceil(cells.length / cols), S = +(q.get('s') || 230);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(cols * S, rows * S); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
 let i = 0;
-for (const id of types) {
-  const tpl = NPC ? await loadNpcType(id) : await loadEnemyType(id);
+for (const [id, tpl] of cells) {
   const e = NPC ? new Npc(tpl, { x: 0, z: 0 }) : new Enemy(tpl, 0, 0, {});
   if (NPC) { e.fam = {}; e.anim = { idle: 'Idle_Loop', walk: 'Walk_Loop', run: 'Jog_Fwd_Loop', hit: 'Hit_Chest', attack: ['Punch_Jab'] }; e.def.hp = '-'; }
   e.rot = view === 'front' ? 0 : view === 'side' ? Math.PI / 2 : 0.6; e.root.rotation.y = e.rot;

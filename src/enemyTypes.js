@@ -7,9 +7,11 @@ import { Vector3 as V } from 'three';
 //   Quaternius Zombie Apocalypse Kit (CC0): zombie, zombie_chubby, zombie_ribcage, zombie_arm
 //   Quaternius Ultimate Animated Animals (CC0): stag, wolf
 //   Quaternius Characters: Fantasy Races and Bestiary, free Standard versions (Quaternius Asset
-//     License: free for games, the raw files are not redistributed): elf_m, elf_f, orc_m, imp, puglin
+//     License: free for games, the raw files are not redistributed): orc_m, imp
+//   Modelled in Blender and painted by Gemini on the heroes' rig: mob_* (tools/mobs), boss_*
+//     (tools/bosses/cloud, tools/blender-bosses), town_* (tools/townsfolk)
 //
-// A type: model, family (which clip names it has), h (height in metres), hp, dmg [min, max],
+// A type: model (or models: [several bodies, one picked per spawn]), family (which clip names it has), h (height in metres), hp, dmg [min, max],
 // walk / run (m/s), reach (m, beyond its radius), rate (s between attacks), aggro (m),
 // paint { material name: colour } or remap { atlas colour: new colour } or tint, props(holder, kit).
 // Zones list their monsters in their def: monsters: [[type, count]], champion: { type, name }.
@@ -31,16 +33,17 @@ const COOKIE = 0xa5622a, ICING = 0xfff6ec;
 
 export const ENEMY_TYPES = {
   // ---------- 2: The Joy of Giving (the mall) ----------
+  // The mall's mobs are modelled in Blender on the heroes' rig and painted by Gemini (tools/mobs),
+  // a she and a he of each, so a pack is never a row of clones.
   shopper: {
-    name: 'Black Friday Zombie', model: 'zombie', family: 'zombie', h: 1.75, hp: 12, dmg: [2, 4], walk: 0.9, run: 2.7, reach: 0.75, rate: 1.4, fx: 'blood',
-    remap: { [Z.skin]: '#a8b496', [Z.tee]: '#2a6a30' },
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.12, 0)), h.size.x * 0.34); },
-    lines: ['MINE!', 'DOORBUSTER!', 'Is this the line?', 'BRAAAINS... and a waffle iron.'],
+    name: 'Black Friday Zombie', models: ['mob_shopper_f', 'mob_shopper_m'], family: 'shambler', h: 1.85, hp: 12, dmg: [2, 4], walk: 0.9, run: 2.7, reach: 0.75, rate: 1.4, fx: 'blood',
+    anims: { run: 'Jog_Fwd_Loop', attack: ['Zombie_Scratch', 'Melee_Hook'] }, walkAnim: 1.1,
+    lines: ['MINE!', 'DOORBUSTER!', 'Is this the line?', 'BRAAAINS... and a waffle iron.', 'I was here since FOUR AM!', 'Seventy percent off YOUR FACE!'],
   },
   doorbuster: {
-    name: 'Doorbuster', model: 'zombie_chubby', family: 'zombie', h: 1.85, hp: 24, dmg: [3, 6], walk: 0.7, run: 2.1, reach: 0.85, rate: 1.7, radius: 0.5, fx: 'blood',
-    remap: { [Z.skinChubby]: '#e0a090', [Z.shorts]: '#a01010', [Z.tee]: '#e0d0b0' },
-    lines: ['RECEIPT? WHAT RECEIPT?', 'I was here FIRST.', 'Sixty percent off YOUR TEETH.'],
+    name: 'Doorbuster', models: ['mob_doorbuster', 'mob_doorbuster_f'], family: 'human', h: 1.9, hp: 24, dmg: [3, 6], walk: 0.7, run: 2.1, reach: 0.85, rate: 1.7, radius: 0.5, fx: 'blood',
+    anims: { attack: ['Punch_Cross', 'Melee_Hook'] }, walkAnim: 0.8, runAnim: 0.85,
+    lines: ['RECEIPT? WHAT RECEIPT?', 'I was here FIRST.', 'Sixty percent off YOUR TEETH.', 'LAST ONE! MINE!', 'Out of my WAY, you festive little prick!'],
   },
   // The four bosses of tracks 2-5 are modelled in Blender on the heroes' rig and painted by Gemini
   // (tools/bosses/cloud), so they share the human animation clips.
@@ -89,21 +92,21 @@ export const ENEMY_TYPES = {
     lines: ['Gingerbread men have RISEN.', 'You will be merry. MERRY!', 'Merry. Or. ELSE.', 'Put on the sweater. Now smile. WIDER!', 'I ate the star. It BURNS.'],
   },
   // ---------- 5: Mrs Claus - Queen of the Night (the dungeon) ----------
+  // Mrs Claus' staff are Blender + Gemini models too (tools/mobs).
   naughtyelf: {
-    name: 'Naughty Elf', model: 'elf_m', family: 'human', h: 1.7, hp: 22, dmg: [4, 7], walk: 1.0, run: 3.2, reach: 0.8, rate: 1.2, fx: 'blood',
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.12, -h.size.z * 0.05)), h.size.x * 0.42, { color: 0x1a7a2a }); k.collar(k.boneWorld(/neck/i), h.size.x * 0.32); },
-    lines: ['Yes, Mistress!', 'Every naughty elf gets the whip tonight!', 'I LIKE it.'],
+    name: 'Naughty Elf', model: 'mob_elf_m', family: 'human', h: 1.8, hp: 22, dmg: [4, 7], walk: 1.0, run: 3.2, reach: 0.8, rate: 1.2, fx: 'blood',
+    anims: { attack: ['Melee_Hook', 'Sword_Regular_A', 'Punch_Jab'] },
+    lines: ['Yes, Mistress!', 'Every naughty elf gets the whip tonight!', 'I LIKE it.', 'Bend over, it says NAUGHTY on it for a reason!'],
   },
   naughtyelf_f: {
-    name: 'Very Naughty Elf', model: 'elf_f', family: 'human', h: 1.65, hp: 20, dmg: [4, 7], walk: 1.0, run: 3.3, reach: 0.85, rate: 1.1, fx: 'glitter',
+    name: 'Very Naughty Elf', model: 'mob_elf_f', family: 'human', h: 1.8, hp: 20, dmg: [4, 7], walk: 1.0, run: 3.3, reach: 0.85, rate: 1.1, fx: 'glitter',
     anims: { attack: ['Sword_Attack', 'Melee_Hook'] },
-    props: (g, k) => { const h = k.head(); k.santaHat(h.top.clone().add(new V(0, -h.size.y * 0.12, -h.size.z * 0.05)), h.size.x * 0.42, { color: 0xc0141c }); k.collar(k.boneWorld(/neck/i), h.size.x * 0.3); },
-    lines: ['Kneel.', 'Safe word? Never heard of it.', 'The workshop is ON FIRE!'],
+    lines: ['Kneel.', 'Safe word? Never heard of it.', 'The workshop is ON FIRE!', 'Tinsel. On. Your. ARSE.'],
   },
   gimp: {
-    name: 'Gimp Goblin', model: 'puglin', family: 'human', h: 1.05, hp: 14, dmg: [3, 5], walk: 1.2, run: 3.6, reach: 0.6, rate: 0.9, fx: 'blood', tint: 0x9a9a9a,
-    props: (g, k) => { const h = k.head(); k.ball(h.front.clone().add(new V(0, -h.size.y * 0.2, -h.size.z * 0.06)), h.size.y * 0.11, 0xd0101a, { strap: h.size.z * 0.48 }); k.collar(k.boneWorld(/neck/i), h.size.z * 0.4); },
-    lines: ['MMMPH!', 'MMMMPH MMPH!!'],
+    name: 'Gimp Goblin', model: 'mob_gimp', family: 'human', h: 1.2, hp: 14, dmg: [3, 5], walk: 1.2, run: 3.6, reach: 0.6, rate: 0.9, fx: 'blood',
+    anims: { attack: ['Punch_Jab', 'Punch_Cross'] }, runAnim: 1.3,
+    lines: ['MMMPH!', 'MMMMPH MMPH!!', '*jingle jingle*'],
   },
   dungeonmaster: {
     name: 'Mrs Claus', model: 'boss_dungeonmaster', family: 'human', h: 2.15, hp: 110, dmg: [7, 11], walk: 0.9, run: 2.6, reach: 1.2, rate: 1.4, radius: 0.5, fx: 'glitter',
