@@ -223,3 +223,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
 #shop button[data-act]:hover { background: #5a3a0a; } #shop button.no { opacity: .5; }
 #shop .junkall { margin-top: 8px; }
 @media (max-width: 760px) { #shop .cols { grid-template-columns: 1fr; } #shop .detail { border: 0; padding: 0; } }
+/* first person (scroll all the way in, or V) */
+#fp { position: fixed; inset: 0; pointer-events: none; display: none; }
+#fp.show { display: block; }
+#fp .cross { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); }
+#fp .cross::before, #fp .cross::after { content: ""; position: absolute; background: rgba(255,230,200,.85); box-shadow: 0 0 3px #000; }
+#fp .cross::before { left: 8px; top: 0; width: 2px; height: 18px; }
+#fp .cross::after { top: 8px; left: 0; height: 2px; width: 18px; }
+#fp .hint { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); color: #f3d9c0; font-size: 13px;
+  background: rgba(15,0,0,.6); padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
