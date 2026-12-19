@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { mat, glow } from './kit.js';
+import { mat, glow, SEE_THROUGH, heroRays } from './kit.js';
 
 /*
  * Diablo-style dungeon levels drawn as ASCII maps.
@@ -16,9 +16,10 @@ import { mat, glow } from './kit.js';
  * A zone may also give a `floorMap`: the same drawing with a room letter per cell, so each room
  * (kitchen, pantry, dining room...) gets its own floor and its own kind of wall light.
  *
- * Walls are thin (they only fill the middle of their cell and join up with their neighbours),
- * merged into one mesh per wall type, and cut down to a stub on the camera's side of the hero
- * in the vertex shader. So you can always see into the room you are in, Diablo/Sims style.
+ * Walls are thin (they only fill the middle of their cell and join up with their neighbours) and
+ * merged into one mesh per wall type. They always stand at full height; the wall cells that hide
+ * the hero from the camera (and their neighbours) go see-through, Diablo style, and turn solid
+ * again once the hero steps out from behind them. Fading is per cell, through a small texture.
  */
 
 const FLOORISH = (ch) => ch !== ' ';
@@ -126,44 +127,33 @@ export function dungeonZone(def) {
   return out;
 }
 
-// Walls are cut down when they stand between the camera and the space around the hero: in a cone
-// opening from the hero towards the camera. Walls off to the side stay up, so the level keeps its
-// shape on screen instead of every wall on the camera's half of the map being flattened.
-const CUT = { uPlayer: { value: new THREE.Vector2() }, uCamDir: { value: new THREE.Vector2(1, 0) } };
-const GLSL_CUT = `
-  float cutAmount(vec2 cell, vec2 player, vec2 camDir) {
-    vec2 d = cell - player;
-    float f = dot(d, camDir), l = abs(dot(d, vec2(-camDir.y, camDir.x)));
-    float r = 4.0 + 0.45 * max(f, 0.0);
-    return smoothstep(-0.7, 0.6, f) * (1.0 - smoothstep(r, r + 2.5, l)) * (1.0 - smoothstep(11.0, 14.0, f));
-  }`;
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-export function cutAt(x, z) {
-  const p = CUT.uPlayer.value, d = CUT.uCamDir.value;
-  const dx = x - p.x, dz = z - p.y, f = dx * d.x + dz * d.y, l = Math.abs(-dx * d.y + dz * d.x), r = 4 + 0.45 * Math.max(f, 0);
-  return smooth(-0.7, 0.6, f) * (1 - smooth(r, r + 2.5, l)) * (1 - smooth(11, 14, f));
-}
-
-function wallMaterial(spec, low) {
+// Two materials per wall type, drawing the same mesh: a solid one for the cells at full strength
+// and a see-through one for the faded cells (so faded walls never hide what stands behind them).
+// uFade holds one value per map cell; every vertex knows its cell (aCell, in world units).
+function wallMaterials(spec, grid) {
   const tex = typeof spec.tex === 'function' ? spec.tex() : spec.tex;
-  const m = spec.material || new THREE.MeshStandardMaterial({ color: spec.color ?? 0xffffff, map: tex || null, roughness: spec.rough ?? 0.9, metalness: spec.metal ?? 0, flatShading: true });
-  if (m.map) { m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.map.repeat.set(1, 1); }
-  const uLow = { value: low };
+  const solid = spec.material || new THREE.MeshStandardMaterial({ color: spec.color ?? 0xffffff, map: tex || null, roughness: spec.rough ?? 0.9, metalness: spec.metal ?? 0, flatShading: true });
+  if (solid.map) { solid.map.wrapS = solid.map.wrapT = THREE.RepeatWrapping; solid.map.repeat.set(1, 1); }
+  const see = solid.clone();
+  see.transparent = true; see.depthWrite = false;
   const capColor = { value: new THREE.Color(spec.cap ?? 0x1a1410) };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uPlayer = CUT.uPlayer; sh.uniforms.uCamDir = CUT.uCamDir; sh.uniforms.uLow = uLow; sh.uniforms.uCap = capColor;
+  const hook = (seeThrough) => (sh) => {
+    sh.uniforms.uFade = grid.uFade; sh.uniforms.uGrid = grid.uGrid; sh.uniforms.uCap = capColor;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nuniform vec2 uPlayer;\nuniform vec2 uCamDir;\nuniform float uLow;\nvarying float vTop;' + GLSL_CUT)
+      .replace('#include <common>', '#include <common>\nattribute vec2 aCell;\nuniform sampler2D uFade;\nuniform vec4 uGrid;\nvarying float vTop;\nvarying float vFade;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        float cutK = cutAmount(aCell, uPlayer, uCamDir);
-        transformed.y *= mix(1.0, uLow, cutK);
+        vec2 ij = aCell / uGrid.z + uGrid.xy * 0.5;
+        vFade = texture2D(uFade, ij / uGrid.xy).r;
         vTop = step(0.5, normal.y);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uCap;\nvarying float vTop;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, uCap, vTop);');
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCap;\nvarying float vTop;\nvarying float vFade;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, uCap, vTop);
+        ${seeThrough ? 'if (vFade > 0.995) discard;\n        diffuseColor.a *= vFade;' : 'if (vFade <= 0.995) discard;'}`);
   };
-  m.customProgramCacheKey = () => 'dungeon-wall';
-  return m;
+  solid.onBeforeCompile = hook(false); solid.customProgramCacheKey = () => 'dungeon-wall-solid';
+  see.onBeforeCompile = hook(true); see.customProgramCacheKey = () => 'dungeon-wall-see';
+  return [solid, see];
 }
 
 // A box from (x0,z0)-(x1,z1), 0..h tall, with world-space UVs (1 texture tile = `tile` metres)
@@ -187,7 +177,7 @@ function wallBox(x0, x1, z0, z1, h, cx, cz, tile) {
 /*
  * Builds floor, walls, doors, torches and spawn points for a dungeon zone into the ZoneKit.
  * opts: { floor: texture, floorColor, floors: { roomLetter: { tex, color, tile, rough, metal } },
- *         walls: { ch: { tex|material, h, t (thickness), low, cap } },
+ *         walls: { ch: { tex|material, h, t (thickness), cap } },
  *         doors: { '1': door() options }, torch: { color, style (see LAMPS), rooms: { roomLetter: style } } }
  * Returns the layout with helpers for the zone's own props.
  */
@@ -229,6 +219,17 @@ export function buildDungeon(k, L, opts) {
   }
   k.dungeonDoors = doorCells;
 
+  // ---- see-through: one fade value per map cell, fed to the wall shader as a texture ----
+  const N = L.W * L.H, fadeData = new Uint8Array(N * 4).fill(255);
+  const fadeTex = new THREE.DataTexture(fadeData, L.W, L.H, THREE.RGBAFormat);
+  fadeTex.magFilter = fadeTex.minFilter = THREE.NearestFilter; fadeTex.needsUpdate = true;
+  const grid = { uFade: { value: fadeTex }, uGrid: { value: new THREE.Vector4(L.W, L.H, cell, 0) } };
+  const fade = new Float32Array(N).fill(1), target = new Float32Array(N);
+  const cellBox = new Map(); // cell index -> the box its wall (or door frame) fills
+  const boxOf = (i, j) => { const n = j * L.W + i; if (!cellBox.has(n)) cellBox.set(n, new THREE.Box3()); return cellBox.get(n); };
+  const grow = (i, j, x0, x1, z0, z1, h) => boxOf(i, j).union(new THREE.Box3(new THREE.Vector3(x0, 0, z0), new THREE.Vector3(x1, h, z1)));
+  for (const d of doorCells) if (d.group) boxOf(d.cell[0], d.cell[1]).setFromObject(d.group, true);
+
   // ---- walls: thin, joined to neighbouring walls and doors, merged per type ----
   const joins = (i, j) => L.isWall(L.get(i, j)) || L.isDoor(L.get(i, j));
   const byType = {};
@@ -243,10 +244,12 @@ export function buildDungeon(k, L, opts) {
     const xArm = jw || je || !(jn || js), zArm = jn || js;
     if (xArm) {
       list.push(wallBox(cx - (jw ? half : t), cx + (je ? half : t), cz - t, cz + t, h, cx, cz, tile));
+      grow(i, j, cx - (jw ? half : t), cx + (je ? half : t), cz - t, cz + t, h);
       k.collider(cx - (jw ? half : t), cx + (je ? half : t), cz - t, cz + t);
     }
     if (zArm) {
       list.push(wallBox(cx - t, cx + t, cz - (jn ? half : t), cz + (js ? half : t), h, cx, cz, tile));
+      grow(i, j, cx - t, cx + t, cz - (jn ? half : t), cz + (js ? half : t), h);
       k.collider(cx - t, cx + t, cz - (jn ? half : t), cz + (js ? half : t));
     }
     // a solid block of walls (2x2 or more) is filled in, not drawn as a waffle of thin walls
@@ -254,19 +257,22 @@ export function buildDungeon(k, L, opts) {
       if (!(L.isWall(L.get(i + sx, j)) && L.isWall(L.get(i, j + sz)) && L.isWall(L.get(i + sx, j + sz)))) continue;
       const xa = cx + sx * t, xb = cx + sx * half, za = cz + sz * t, zb = cz + sz * half;
       list.push(wallBox(Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb), h, cx, cz, tile));
+      grow(i, j, Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb), h);
     }
   }
   for (const [ch, geos] of Object.entries(byType)) {
-    const s = walls[ch], h = s.h ?? 3.4;
-    const m = new THREE.Mesh(mergeGeometries(geos), wallMaterial(s, (s.low ?? 0.5) / h));
+    const s = walls[ch];
+    const geo = mergeGeometries(geos), [solid, see] = wallMaterials(s, grid);
+    const m = new THREE.Mesh(geo, solid);
     m.receiveShadow = true; m.castShadow = false; m.userData.dungeonWall = true;
-    k.add(m);
+    const ms = new THREE.Mesh(geo, see); ms.userData.dungeonWall = true;
+    k.add(m); k.add(ms);
     geos.forEach((g) => g.dispose());
   }
 
-  // ---- things that hang on walls hide when their wall is cut ----
+  // ---- things that hang on walls go see-through with their wall cell ----
   const mounted = [];
-  const mount = (obj, x = obj.position.x, z = obj.position.z) => { mounted.push({ obj, x, z }); return obj; };
+  const mount = (obj, x = obj.position.x, z = obj.position.z) => { const [i, j] = L.toCell(x, z); mounted.push({ obj, n: j * L.W + i }); return obj; };
 
   // Which wall of floor cell (i,j) to hang something on: prefer the back walls (north, west).
   const wallNear = (i, j) => {
@@ -279,7 +285,7 @@ export function buildDungeon(k, L, opts) {
     const t = (walls[w.ch].t ?? 0.8) / 2;
     const x = L.x(i + w.di) - w.di * (t + 0.06), z = L.z(j + w.dj) - w.dj * (t + 0.06);
     const rotY = w.side === 'n' ? 0 : w.side === 's' ? Math.PI : w.side === 'w' ? Math.PI / 2 : -Math.PI / 2;
-    return { x, y: up, z, rotY, cut: [L.x(i + w.di), L.z(j + w.dj)] };
+    return { x, y: up, z, rotY, cell: [L.x(i + w.di), L.z(j + w.dj)] }; // cell: centre of the wall cell it hangs on
   };
 
   // ---- wall lights: 't' (no light) / 'T' (real light), styled to fit the place ----
@@ -292,7 +298,7 @@ export function buildDungeon(k, L, opts) {
     const anim = fx.build(g, c, m.i * 3.1 + m.j);
     k.add(g);
     if (anim) k.update(anim);
-    mount(g, p.cut[0], p.cut[1]);
+    mount(g, p.cell[0], p.cell[1]);
     if (ch === 'T') k.light(c, opts.torch?.intensity ?? 5, p.x + Math.sin(p.rotY) * 0.6, fx.lightY ?? 2.4, p.z + Math.cos(p.rotY) * 0.6, { distance: opts.torch?.distance ?? 9, flicker: fx.flicker ?? 0.35 });
   }
 
@@ -303,18 +309,36 @@ export function buildDungeon(k, L, opts) {
   k.packs = (L.marks.m || []).map((m) => ({ x: m.x, z: m.z }));
   const boss = L.mark('B'); if (boss) k.bossSpot = { x: boss.x, z: boss.z };
 
-  // ---- per frame: feed the wall shader, fade doors and wall-mounted things on cut walls ----
+  // ---- per frame: which wall cells hide the hero; fade them (and the same wall either side) ----
+  const cells = [...cellBox].map(([n, box]) => ({ n, i: n % L.W, j: Math.floor(n / L.W), ch: L.get(n % L.W, Math.floor(n / L.W)), box, x: (box.min.x + box.max.x) / 2, z: (box.min.z + box.max.z) / 2 }));
+  const hit = new THREE.Vector3();
+  let fadesReady = false;
   k.update((dt, t, player, camera) => {
     if (!player || !camera) return;
-    CUT.uPlayer.value.set(player.pos.x, player.pos.z);
-    const dx = camera.position.x - player.pos.x, dz = camera.position.z - player.pos.z, len = Math.hypot(dx, dz) || 1;
-    CUT.uCamDir.value.set(dx / len, dz / len);
-    for (const d of doorCells) if (d.side !== 'floor') k.setDoorFade(d, 1 - 0.85 * cutAt(d.x, d.z));
-    for (const m of mounted) m.obj.visible = cutAt(m.x, m.z) < 0.5;
+    if (!fadesReady) { fadesReady = true; for (const m of mounted) m.fade = k.fadeable([m.obj]); }
+    target.fill(1);
+    const rays = heroRays(player, camera);
+    for (const c of cells) {
+      if (Math.abs(c.x - player.pos.x) > 18 || Math.abs(c.z - player.pos.z) > 18) continue;
+      if (!rays.some((r) => r.ray.intersectBox(c.box, hit) && hit.distanceToSquared(r.ray.origin) < r.far * r.far)) continue;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const ii = c.i + di, jj = c.j + dj; // the same kind of wall next to it goes too, so it is not a hole
+        if (L.get(ii, jj) === c.ch && cellBox.has(jj * L.W + ii)) target[jj * L.W + ii] = SEE_THROUGH;
+      }
+    }
+    let changed = false;
+    const ease = Math.min(1, dt * 8);
+    for (const { n } of cells) {
+      let f = fade[n];
+      if (f === target[n]) continue;
+      f += (target[n] - f) * ease;
+      if (Math.abs(f - target[n]) < 0.01) f = target[n];
+      fade[n] = f; fadeData[n * 4] = Math.round(f * 255); changed = true;
+    }
+    if (changed) fadeTex.needsUpdate = true;
+    for (const d of doorCells) if (d.side !== 'floor') k.setDoorFade(d, fade[d.cell[1] * L.W + d.cell[0]]);
+    for (const m of mounted) k.setFade(m.fade, fade[m.n]);
   });
 
-  return { ...L, mount, onWall, wallNear, cutAt };
+  return { ...L, mount, onWall, wallNear };
 }
-
-// Put something tall (shelf unit, statue, oven) where it may hide the hero: fades like town buildings.
-export { CUT };

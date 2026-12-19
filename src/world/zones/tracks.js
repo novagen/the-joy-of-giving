@@ -12,14 +12,14 @@ import * as MAPS from './maps.js';
 
 // ---------- little helpers for placing props on map marks ----------
 const each = (D, ch, fn) => (D.marks[ch] || []).forEach((m, n) => fn(m, n));
-// a sign hung on the wall next to floor cell m; it hides when that wall is cut away
+// a sign hung on the wall next to floor cell m; it goes see-through with that wall
 function wallSign(k, D, m, lines, { up = 2.3, w = 2.6, h = 0.8, opts = {}, emissive = 0.6 } = {}) {
   const p = D.onWall(m.i, m.j, up); if (!p) return null;
-  return D.mount(k.sign(lines, p.x, p.y, p.z, { w, h, rotY: p.rotY, opts, emissive }), p.cut[0], p.cut[1]);
+  return D.mount(k.sign(lines, p.x, p.y, p.z, { w, h, rotY: p.rotY, opts, emissive }), p.cell[0], p.cell[1]);
 }
 function wallPic(k, D, m, tex, w, h, up = 1.6) {
   const p = D.onWall(m.i, m.j, up); if (!p) return null;
-  return D.mount(k.picture(tex, p.x, p.y, p.z, w, h, p.rotY), p.cut[0], p.cut[1]);
+  return D.mount(k.picture(tex, p.x, p.y, p.z, w, h, p.rotY), p.cell[0], p.cell[1]);
 }
 const SIGN = (bg, fg, border = fg) => ({ bg, fg, border });
 
@@ -49,11 +49,11 @@ export const mall = dungeonZone({
       },
       walls: {
         '#': { tex: () => plainTex('#d8d0c0', 0.06), h: 4, cap: 0x6a6460 },
-        W: { material: glassMat(), h: 3.2, t: 0.2, low: 0.35, cap: 0xc0c8d0 }, // shop windows
-        '=': { tex: shelfTex, h: 2.5, t: 1.1, low: 0.45, tile: 2, cap: 0x9a9aa6 }, // megastore shelving, stuffed with crap
-        '-': { color: 0xb01020, h: 0.95, t: 0.12, low: 0.6, cap: 0xd9a441 }, // queue rope
-        k: { tex: () => plainTex('#3a3a44', 0.1), h: 1.05, t: 1.2, low: 0.6, cap: 0x8a8a96 }, // counters and checkouts
-        p: { tex: () => woodTex('#8a6a3a'), h: 1.3, t: 1.6, low: 0.5, cap: 0x6a4a22 }, // pallets of boxes
+        W: { material: glassMat(), h: 3.2, t: 0.2, cap: 0xc0c8d0 }, // shop windows
+        '=': { tex: shelfTex, h: 2.5, t: 1.1, tile: 2, cap: 0x9a9aa6 }, // megastore shelving, stuffed with crap
+        '-': { color: 0xb01020, h: 0.95, t: 0.12, cap: 0xd9a441 }, // queue rope
+        k: { tex: () => plainTex('#3a3a44', 0.1), h: 1.05, t: 1.2, cap: 0x8a8a96 }, // counters and checkouts
+        p: { tex: () => woodTex('#8a6a3a'), h: 1.3, t: 1.6, cap: 0x6a4a22 }, // pallets of boxes
       },
     });
     // ---- the shops: a name over the door, the same name inside, and stock that fits ----
@@ -174,12 +174,12 @@ export const kitchen = dungeonZone({
         '#': { tex: () => tileTex('#f0ece0', '#e0dccc', 12), h: 3.2, cap: 0x7a1010 },
         '%': { tex: () => wallpaperTex('#7a2a22', '#6a221c', '#d9a441'), h: 3.2, cap: 0x3a1a10 }, // mom's best wallpaper
         '=': { tex: jarShelfTex, h: 2.4, t: 0.9, tile: 2, cap: 0x4a3020 }, // pantry shelves of herring and jam
-        c: { tex: () => woodTex('#6a5a4a'), h: 0.95, t: 1.4, low: 0.6, cap: 0xe8e0d0 }, // counters
-        J: { tex: () => plainTex('#f4efe6', 0.03), h: 0.8, t: 1.6, low: 0.6, cap: 0xf8f4ec }, // the julbord, white tablecloth
-        M: { tex: () => plainTex('#f0f0f0', 0.04), h: 1, t: 1.3, low: 0.6, cap: 0xe0e0e0 }, // washing machines
+        c: { tex: () => woodTex('#6a5a4a'), h: 0.95, t: 1.4, cap: 0xe8e0d0 }, // counters
+        J: { tex: () => plainTex('#f4efe6', 0.03), h: 0.8, t: 1.6, cap: 0xf8f4ec }, // the julbord, white tablecloth
+        M: { tex: () => plainTex('#f0f0f0', 0.04), h: 1, t: 1.3, cap: 0xe0e0e0 }, // washing machines
         X: { color: 0x1a1414, metal: 0.6, rough: 0.35, h: 4.5, cap: 0x0a0808 }, // oven walls, black enamel
-        r: { color: 0x8a8a90, metal: 0.8, rough: 0.3, h: 0.5, t: 1.6, low: 0.8, cap: 0x5a2a10 }, // roasting trays
-        a: { color: 0x3a1a0a, h: 0.9, t: 1.8, low: 0.6, cap: 0xf4efe6 }, // altar table
+        r: { color: 0x8a8a90, metal: 0.8, rough: 0.3, h: 0.5, t: 1.6, cap: 0x5a2a10 }, // roasting trays
+        a: { color: 0x3a1a0a, h: 0.9, t: 1.8, cap: 0xf4efe6 }, // altar table
       },
     });
     const at = (ch) => D.mark(ch);
@@ -288,12 +288,12 @@ export const bakery = dungeonZone({
       },
       walls: {
         '#': { tex: gingerTex, h: 3.4, cap: 0xfff6ec, tile: 4 },
-        '=': { tex: rackTex, h: 2.8, t: 1.1, low: 0.45, tile: 2, cap: 0x2a5aa0 }, // pallet racking, flour and sugar
-        o: { color: 0x5a3a2a, h: 2.6, t: 1.6, low: 0.7, cap: 0x2a1a10 }, // ovens
-        f: { tex: sackTex, h: 1.7, t: 1.5, low: 0.5, tile: 1.6, cap: 0xf4f0e8 }, // flour sacks
-        k: { tex: () => plainTex('#f4efe6', 0.05), h: 1.1, t: 1.2, low: 0.6, cap: 0xffd0e0 }, // display cases
-        _: { color: 0x3a3a3a, metal: 0.6, h: 0.95, t: 1.1, low: 0.6, cap: 0x222222 }, // conveyor lines
-        c: { tex: candyTex, h: 3.4, t: 0.9, low: 0.6, tile: 1 }, // candy cane pillars
+        '=': { tex: rackTex, h: 2.8, t: 1.1, tile: 2, cap: 0x2a5aa0 }, // pallet racking, flour and sugar
+        o: { color: 0x5a3a2a, h: 2.6, t: 1.6, cap: 0x2a1a10 }, // ovens
+        f: { tex: sackTex, h: 1.7, t: 1.5, tile: 1.6, cap: 0xf4f0e8 }, // flour sacks
+        k: { tex: () => plainTex('#f4efe6', 0.05), h: 1.1, t: 1.2, cap: 0xffd0e0 }, // display cases
+        _: { color: 0x3a3a3a, metal: 0.6, h: 0.95, t: 1.1, cap: 0x222222 }, // conveyor lines
+        c: { tex: candyTex, h: 3.4, t: 0.9, tile: 1 }, // candy cane pillars
       },
     });
     // the oven mouths glow
@@ -359,8 +359,8 @@ export const dungeon = dungeonZone({
       floor: () => stoneTex('#3a1a20'), doors: this.doors, torch: { color: 0xff3050, intensity: 5 },
       walls: {
         '#': { tex: () => brickTex('#7a2830', '#2a1416'), h: 3.8, cap: 0x2a0a10 },
-        '|': { color: 0x2a2a30, metal: 0.8, rough: 0.3, h: 3, t: 0.25, low: 0.6, cap: 0x8a8a90 }, // bars
-        k: { tex: () => woodTex('#3a1a10'), h: 0.9, t: 1.3, low: 0.6, cap: 0x2a1010 }, // guards' card tables
+        '|': { color: 0x2a2a30, metal: 0.8, rough: 0.3, h: 3, t: 0.25, cap: 0x8a8a90 }, // bars
+        k: { tex: () => woodTex('#3a1a10'), h: 0.9, t: 1.3, cap: 0x2a1010 }, // guards' card tables
       },
     });
     // prisoners behind the bars: elves in leather, waiting their turn
@@ -382,13 +382,13 @@ export const dungeon = dungeonZone({
       const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.rotY;
       for (let i = 0; i < 6; i++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.05), mat(0x3a1a0a)); w.position.set(-1.2 + i * 0.45, 1.8, 0.1); w.rotation.z = 0.1 * (i - 2.5); g.add(w); }
       const bar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.1, 0.1), mat(0xd9a441, { metalness: 0.6 })); bar.position.set(0, 2.45, 0.1); g.add(bar);
-      k.add(g); D.mount(g, p.cut[0], p.cut[1]);
+      k.add(g); D.mount(g, p.cell[0], p.cell[1]);
     });
     wallSign(k, D, { i: 7, j: 13 }, ['THERE IS NO SAFE WORD', 'ON THE CHRISTMAS DISPLAY'], { w: 4, opts: SIGN('#100', '#fdd') });
     // the whip gallery: chains on the walls
     for (const [i, j] of [[22, 17], [26, 17], [30, 17]]) {
       const p = D.onWall(i, j, 2.5); if (!p) continue;
-      const g = new THREE.Group(); k.add(g); chain({ add: (o) => g.add(o) }, [p.x - 0.4, 3.4, p.z], [p.x + 0.3, 1.3, p.z]); D.mount(g, p.cut[0], p.cut[1]);
+      const g = new THREE.Group(); k.add(g); chain({ add: (o) => g.add(o) }, [p.x - 0.4, 3.4, p.z], [p.x + 0.3, 1.3, p.z]); D.mount(g, p.cell[0], p.cell[1]);
     }
     // the throne room: red carpet, throne on a dais, candy cane pillars, Santa on his knees in chains
     const q = D.mark('Q');
@@ -436,7 +436,7 @@ export const basement = dungeonZone({
       },
       walls: {
         '#': { tex: () => stoneTex('#8a7a7c'), h: 3, cap: 0x2a2222 },
-        r: { tex: () => woodTex('#4a3a2a'), h: 1.1, t: 1.4, low: 0.5, cap: 0x3a2a10 }, // root crates
+        r: { tex: () => woodTex('#4a3a2a'), h: 1.1, t: 1.4, cap: 0x3a2a10 }, // root crates
       },
     });
     // red snow drifting in through cracks, blood trails along the tunnels
@@ -503,7 +503,7 @@ export const retirement = dungeonZone({
       },
       walls: {
         '#': { tex: () => wallpaperTex('#c8b890', '#b8a880', '#8a6a4a'), h: 3, cap: 0x6a5a3a },
-        k: { tex: () => plainTex('#e8e0d0', 0.06), h: 0.8, t: 1.3, low: 0.5, cap: 0xf0ece0 }, // dining tables
+        k: { tex: () => plainTex('#e8e0d0', 0.06), h: 0.8, t: 1.3, cap: 0xf0ece0 }, // dining tables
         Z: { tex: () => brickTex('#7a4a3a', '#8a8278'), h: 3.4, cap: 0x3a2a20 }, // Jenkins' garage, bare brick
       },
     });
@@ -575,9 +575,9 @@ export const hoarfrost = dungeonZone({
       },
       walls: {
         '%': { tex: () => frostedTex(), h: 3.2, cap: 0xf4faff }, // the house: wallpaper under frost
-        H: { tex: hedgeTex, h: 2.4, t: 1.2, low: 0.5, tile: 2, cap: 0xf4f8fc }, // snowed-over hedges round the yard
-        c: { tex: () => woodTex('#5a4a3a'), h: 1, t: 1.2, low: 0.5, cap: 0xe8f6ff }, // frozen furniture
-        z: { color: 0xf0f4f8, h: 1, t: 1.3, low: 0.6, cap: 0xd0e8f8 }, // chest freezers
+        H: { tex: hedgeTex, h: 2.4, t: 1.2, tile: 2, cap: 0xf4f8fc }, // snowed-over hedges round the yard
+        c: { tex: () => woodTex('#5a4a3a'), h: 1, t: 1.2, cap: 0xe8f6ff }, // frozen furniture
+        z: { color: 0xf0f4f8, h: 1, t: 1.3, cap: 0xd0e8f8 }, // chest freezers
       },
     });
     // Frosty, the boyfriend, and his twelve tiny boyfriends
@@ -634,7 +634,7 @@ export const freezer = dungeonZone({
       floor: iceTex, floorColor: 0xc0d8f0, doors: this.doors, torch: { color: 0x60c0ff, intensity: 5, style: 'ice' },
       walls: {
         '#': { tex: iceTex, color: 0x9ab8d8, h: 3.6, rough: 0.25, cap: 0x2a4a6a },
-        i: { tex: iceTex, color: 0xd8f0ff, h: 2.4, t: 1.2, low: 0.5, rough: 0.2, cap: 0xffffff }, // ice pillars
+        i: { tex: iceTex, color: 0xd8f0ff, h: 2.4, t: 1.2, rough: 0.2, cap: 0xffffff }, // ice pillars
       },
     });
     // icicles hanging off every pillar
@@ -681,9 +681,9 @@ export const church = dungeonZone({
         w: { tex: () => woodTex('#5a3a22'), tile: 3 },
       },
       walls: {
-        '#': { tex: () => stoneTex('#8a8288'), h: 5, low: 0.6, cap: 0x3a383c, tile: 4 },
-        '-': { tex: () => woodTex('#4a2a14'), h: 1, t: 0.7, low: 0.6, cap: 0x3a1a0a }, // pews
-        c: { tex: () => stoneTex('#7a7278'), h: 5, t: 1, low: 0.6, cap: 0x2a2a30 }, // columns
+        '#': { tex: () => stoneTex('#8a8288'), h: 5, cap: 0x3a383c, tile: 4 },
+        '-': { tex: () => woodTex('#4a2a14'), h: 1, t: 0.7, cap: 0x3a1a0a }, // pews
+        c: { tex: () => stoneTex('#7a7278'), h: 5, t: 1, cap: 0x2a2a30 }, // columns
       },
     });
     k.decal(stripTex(), 2, 22, L.x(18), L.z(10), { transparent: false });
@@ -707,7 +707,7 @@ export const church = dungeonZone({
     k.update((dt, t) => { krampus.rotation.x = Math.sin(t * 8) * 0.15; });
     k.sign(['DJ KRAMPUS'], x.x, 1.05, x.z + 1.12, { w: 2.2, h: 0.45, opts: { bg: '#000', fg: '#0f0', border: '#0f0', glow: '#0f0' }, emissive: 1.4 });
     // stained glass, bleeding
-    for (const i of [14, 32]) { const p = D.onWall(i, 1, 3); if (p) D.mount(k.at(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3), glow(0xff1a1a, 1.4)), p.x, p.y, p.z), p.cut[0], p.cut[1]); }
+    for (const i of [14, 32]) { const p = D.onWall(i, 1, 3); if (p) D.mount(k.at(new THREE.Mesh(new THREE.PlaneGeometry(1.4, 3), glow(0xff1a1a, 1.4)), p.x, p.y, p.z), p.cell[0], p.cell[1]); }
     // narthex: holy water (glögg) fonts, Lady chapel statue, sacristy wardrobes, St. Riff's side chapel
     each(D, 's', (m) => { k.cyl(0.35, 0.2, 1, mat(0xd8d0c8), m.x, 0, m.z); k.cyl(0.3, 0.3, 0.05, mat(0x7a0a2a, { roughness: 0.1 }), m.x, 1, m.z, { collide: false }); });
     each(D, 'x', (m) => xmasTree(k, m.x, m.z, 1.2, { dead: true }));
@@ -753,8 +753,8 @@ export const crypt = dungeonZone({
       floor: () => stoneTex('#2a2426'), doors: this.doors, torch: { color: 0xff6a20, intensity: 5 },
       walls: {
         '#': { tex: () => stoneTex('#7a6a70'), h: 3.4, cap: 0x2a2224 },
-        s: { tex: () => stoneTex('#8a8288'), h: 1.1, t: 1.4, low: 0.6, cap: 0xa8a0a4 }, // sarcophagi
-        c: { tex: () => stoneTex('#6a6268'), h: 3.4, t: 1, low: 0.6 }, // pillars
+        s: { tex: () => stoneTex('#8a8288'), h: 1.1, t: 1.4, cap: 0xa8a0a4 }, // sarcophagi
+        c: { tex: () => stoneTex('#6a6268'), h: 3.4, t: 1 }, // pillars
       },
     });
     // the ossuary: skulls stacked in wall niches
@@ -762,7 +762,7 @@ export const crypt = dungeonZone({
       const p = D.onWall(m.i, m.j, 1); if (!p) return;
       const g = new THREE.Group(); g.position.set(p.x, 0, p.z); g.rotation.y = p.rotY;
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.17, 7, 5), mat(0xe8e0d0)); s.position.set(-0.6 + c * 0.4, 0.6 + r * 0.42, 0.12); g.add(s); }
-      k.add(g); D.mount(g, p.cut[0], p.cut[1]);
+      k.add(g); D.mount(g, p.cell[0], p.cell[1]);
     });
     wallSign(k, D, { i: 5, j: 1 }, ['WE WERE THE CHOIR', 'NOW WE ARE THE WALLS'], { w: 3.6, opts: { bg: null, border: null, fg: '#e33', drip: true }, emissive: 0.8 });
     // the drowned chapel: black water, one statue up to its chest
