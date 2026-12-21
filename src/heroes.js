@@ -69,6 +69,10 @@ export async function makeHero(kind) {
 
   const whip = kind === 'kandy' ? makeLashes(root) : null;
   let weapon = { id: null, model: null, update: null };
+  // first person: the head and both arms (and whatever the right fist holds) shrink to nothing; the
+  // viewmodel draws its own arms in front of the camera instead
+  const fpBones = ['Head', 'upperarm_l', 'upperarm_r'].map((n) => root.getObjectByName(n)).filter(Boolean);
+  let fpHidden = false;
 
   const hero = {
     kind, root, head: root.getObjectByName('Head'), name: def.name, speed: def.speed, lines: def.lines(), attackClip: def.attack,
@@ -91,7 +95,14 @@ export async function makeHero(kind) {
       if (weapon.model) weapon.model.removeFromParent();
       weapon = { id, model, update: model ? makeChain(model) : null };
       if (model) { model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); grip.add(model); }
-      if (whip) { const on = id === 'whip'; whipNode.visible = on; whip.holder.visible = on; if (on) whip.reset(); }
+      if (whip) { const on = id === 'whip'; whipNode.visible = on; whip.holder.visible = on && !fpHidden; if (on) whip.reset(); }
+    },
+    // first person on/off: hide the head and arms (every frame in update, as an animation may reset them)
+    setFirstPerson(on) {
+      if (on === fpHidden) return;
+      fpHidden = on;
+      for (const b of fpBones) b.scale.setScalar(on ? 0.001 : 1);
+      if (whip) { whip.holder.visible = weapon.id === 'whip' && !on; if (!on) whip.reset(); }
     },
     // world positions of the grip and the business end, for swing trails and hits
     gripWorld(out) { return grip.getWorldPosition(out); },
@@ -109,6 +120,7 @@ export async function makeHero(kind) {
       } else if (idleTime > 25) fadeTo('Dance_Loop', 0.5); // left alone long enough, they start dancing
       else fadeTo(talking ? 'Idle_Talking_Loop' : 'Idle_Loop', 0.3);
       mixer.update(dt);
+      if (fpHidden) for (const b of fpBones) b.scale.setScalar(0.001);
       if (whip && whip.holder.visible) whip.update(dt);
       if (weapon.update) weapon.update(dt);
     },

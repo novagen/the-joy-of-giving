@@ -7,6 +7,7 @@ import { WEAPONS, RARITY, buildWeapon, makePickup, weaponIcon, Trail, Sparks, PI
 import { spawnZoneEnemies, zoneEnemyTypes, loadEnemyType, Enemy } from './enemies.js';
 import { makeGlogg, ITEMS, ITEM_RARITY, HEAL_DROPS, junkFor, itemIcon, makeItemDrop, TROPHIES, trophyId, makeCoins, sellPrice, WEAPON_PRICE, weaponSellPrice } from './loot.js';
 import { spawnZoneNpcs, loadNpcType, NPC_TYPES } from './npcs.js';
+import { Viewmodel, VM_LAYER } from './viewmodel.js';
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');
@@ -57,7 +58,11 @@ const marker = new THREE.Mesh(new THREE.RingGeometry(0.25, 0.38, 20), new THREE.
 marker.rotation.x = -Math.PI / 2; marker.visible = false;
 // Diablo-style light radius that follows the hero
 const heroLight = new THREE.PointLight(0xffd8a8, 9, 10, 1.4);
+heroLight.layers.enable(VM_LAYER); // lights reach the first-person arms too (they render on their own layer)
 scene.add(heroLight);
+// first person: your own arms and the equipped weapon, drawn over the world
+const vm = new Viewmodel(scene);
+const lightVm = (o) => o.traverse((x) => { if (x.isLight) x.layers.enable(VM_LAYER); });
 const timer = new THREE.Timer();
 const clock = { get elapsedTime() { return timer.getElapsed(); } };
 let bubbleUntil = 0, nextIdleLine = 12;
@@ -395,18 +400,20 @@ function attack() {
   if (t) player.rot = Math.atan2(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
   const clip = w.clips[combo++ % w.clips.length];
   const dur = hero.play(clip, w.speed);
-  swing = { t: 0, dur, w, hit: false };
+  swing = { t: 0, dur, w, hit: false, clip };
 }
 function updateSwing(dt) {
   sparks.update(dt);
   if (swing) {
     swing.t += dt;
     const f = swing.t / swing.dur, w = swing.w;
+    const src = vm.visible ? vm : hero; // in first person the trail follows the weapon in your hand
     trail.on = hero.weapon !== 'fists' && f > 0.18 && f < 0.62;
-    if (trail.on) { hero.gripWorld(gripP); hero.tipWorld(tipP); trail.push(gripP.lerp(tipP, 0.35), tipP); }
+    if (trail.on) { src.gripWorld(gripP); src.tipWorld(tipP); trail.push(gripP.lerp(tipP, 0.35), tipP); }
     if (!swing.hit && f > 0.42) {
       swing.hit = true;
-      hero.tipWorld(tipP);
+      if (vm.visible) tipP.copy(camera.position).addScaledVector(camera.getWorldDirection(gripP), Math.min(w.reach, 1.5)).y -= 0.3; // where it lands, in front of you
+      else hero.tipWorld(tipP);
       const dir = new THREE.Vector3(Math.sin(player.rot), 0, Math.cos(player.rot));
       sparks.burst(tipP, w.fx, w.heavy ? 26 : 14, dir);
       if (w.heavy) shake = Math.max(shake, 0.12);
@@ -625,7 +632,7 @@ function collectTrophy(it) {
 // Weapons and good items on the floor glow with a light. Those lights are a fixed pool that stays in
 // the scene and moves to the nearest loot: adding or removing a light makes three.js recompile
 // every material in view, which is the hitch you'd get on every drop and every pickup.
-const lootLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 4, 1.5); scene.add(l); return l; });
+const lootLights = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xffffff, 0, 4, 1.5); l.layers.enable(VM_LAYER); scene.add(l); return l; });
 const _lootList = [];
 function updateLootLights() {
   _lootList.length = 0;
@@ -981,6 +988,7 @@ function enterZone(id, doorId, { instant = false } = {}) {
   if (zone) scene.remove(zone.group);
   zone = getZone(id);
   scene.add(zone.group);
+  lightVm(zone.group);
   scene.add(marker);
   heroLight.intensity = zone.def.heroLight ?? 9;
   const def = zone.def;
@@ -1288,8 +1296,8 @@ let fpHoverT = 0;
 // eyes were; the rest of the body, the arms and whatever is in the fist stay, so you see yourself swing.
 function hideHead(on) {
   const want = on ? hero : null;
-  if (fp.hiddenOn && fp.hiddenOn !== want) fp.hiddenOn.head?.scale.setScalar(1);
-  if (want?.head) want.head.scale.setScalar(0.001); // every frame: an animation may have reset it
+  if (fp.hiddenOn && fp.hiddenOn !== want) fp.hiddenOn.setFirstPerson(false);
+  want?.setFirstPerson(true);
   fp.hiddenOn = want;
 }
 function updateCamera(dt) {
@@ -1421,11 +1429,16 @@ function tick() {
     camTarget.lerp(player.pos, 1 - Math.exp(-dt * 6));
     updateCamera(dt);
     if (shake > 0) { camera.position.x += (Math.random() - 0.5) * shake; camera.position.y += (Math.random() - 0.5) * shake; shake = Math.max(0, shake - dt * 0.8); }
+    if (fp.blend > 0.75) {
+      vm.set(heroKind, hero.weapon);
+      vm.update(dt, { camera, swing: swing && { f: swing.t / swing.dur, clip: swing.clip }, moving, speed: hero.speed, yaw: fp.yaw, pitch: fp.pitch });
+    } else if (vm.visible) vm.hide();
+    trail.mesh.layers.set(vm.visible ? VM_LAYER : 0);
     // bubble
     if (t > bubbleUntil) hud.bubble.style.display = 'none';
     else {
       tmp.copy(player.pos); tmp.y = 2.6; tmp.project(camera);
-      if (fp.blend > 0.5) tmp.set(0, -0.45, 0); // your own words, low on the screen in first person
+      if (fp.blend > 0.5) tmp.set(0, 0.62, 0); // your own words, high on the screen in first person (clear of the hint and the hands)
       hud.bubble.style.left = ((tmp.x + 1) / 2) * window.innerWidth + 'px';
       hud.bubble.style.top = ((1 - tmp.y) / 2) * window.innerHeight + 'px';
     }
@@ -1433,6 +1446,16 @@ function tick() {
     else if (t > nextIdleLine) { say(pick(hero.lines.idle), 3.5); nextIdleLine = t + 18; }
   }
   renderer.render(scene, camera);
+  if (vm.visible) renderViewmodel();
+}
+// second pass: only the first-person arms and weapon, over a cleared depth buffer so they never
+// sink into walls or monsters. Same lights (they are on both layers), same shadow map, no re-clear.
+function renderViewmodel() {
+  const bg = scene.background, au = renderer.shadowMap.autoUpdate;
+  renderer.autoClear = false; renderer.shadowMap.autoUpdate = false; scene.background = null;
+  renderer.clearDepth(); camera.layers.set(VM_LAYER);
+  renderer.render(scene, camera);
+  camera.layers.set(0); scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.autoClear = true;
 }
 renderer.setAnimationLoop(tick);
 
@@ -1460,5 +1483,5 @@ const qp = new URLSearchParams(location.search);
 if (qp.get('hero')) start(qp.get('hero'));
 
 // expose for debugging / automated screenshots
-window.__game = { get nav() { return nav; }, npcCtx, inv, prog, openShop: () => openShop(zone.npcs?.find((n) => n.def.shop)), closeShop, get npcs() { return zone?.npcs || []; }, addKr, renderShop, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, fp, setFirstPerson, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
+window.__game = { vm, render: () => { renderer.render(scene, camera); if (vm.visible) renderViewmodel(); }, get swing() { return swing; }, get nav() { return nav; }, npcCtx, inv, prog, openShop: () => openShop(zone.npcs?.find((n) => n.def.shop)), closeShop, get npcs() { return zone?.npcs || []; }, addKr, renderShop, krampus, summonKrampus, collectTrophy: (b) => collectTrophy(ITEMS['trophy_' + b]), gainXp, addItem, useItem, quickHeal, equip, attack, combat, populate, get enemies() { return zone?.enemies || []; }, get hero() { return hero; }, scene, camera, player, enterZone, ZONES, setZoom: (z) => { zoom = z; snapCamera(); }, fp, setFirstPerson, setYaw: (y) => { camYaw = camYawTarget = y; updateCamOffset(); snapCamera(); }, useDoor: (id) => useDoor(zone.doors.find((d) => d.id === id)), get zone() { return zone; }, walkTo, renderer };
 void mat;

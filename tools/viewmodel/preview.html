@@ -1,0 +1,38 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Viewmodel preview</title>
+<style>html,body{margin:0;background:#222;overflow:hidden}</style></head>
+<body>
+<!-- First-person arms preview. ?kind=max|kandy&w=<weapon id>&clip=Sword_Attack|Punch_Jab|Punch_Cross&f=0..1
+     ?fist=1 shows a lone fist from four sides (to check the hand model). -->
+<script type="module">
+import * as THREE from 'three';
+import { Viewmodel, VM_LAYER, makeFist } from '/src/viewmodel.js';
+const q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x3a3530);
+const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.05, 50);
+camera.layers.enable(VM_LAYER);
+const lights = [new THREE.HemisphereLight(0xfff0e0, 0x403030, 2), new THREE.DirectionalLight(0xffffff, 2.5)];
+lights[1].position.set(2, 4, 3);
+for (const l of lights) { l.layers.enable(VM_LAYER); scene.add(l); }
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x806050 }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+if (q.has('fist')) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xc08560, roughness: 0.6 });
+  [[0, 0], [Math.PI / 2, 0], [Math.PI, 0], [0, Math.PI / 2]].forEach(([ry, rx], i) => {
+    const f = makeFist(m); f.position.set((i - 1.5) * 0.16, 1.6, 0); f.rotation.set(rx, ry, 0); scene.add(f);
+    const ax = new THREE.AxesHelper(0.06); f.add(ax);
+  });
+  camera.position.set(0, 1.6, 0.45); camera.lookAt(0, 1.6, 0);
+} else {
+  camera.position.set(0, 1.7, 0); camera.lookAt(0, 1.6, -5);
+  const vm = new Viewmodel(scene);
+  vm.set(q.get('kind') || 'max', q.get('w') || 'fists');
+  const sw = q.get('clip') ? { f: +q.get('f'), clip: q.get('clip') } : null;
+  for (let i = 0; i < 12; i++) vm.update(0.05, { camera, swing: null, moving: false, yaw: 0, pitch: 0 });
+  for (let i = 0; i < 8; i++) vm.update(0.016, { camera, swing: sw, moving: false, yaw: 0, pitch: 0 });
+}
+renderer.render(scene, camera);
+window.done = true;
+</script></body></html>
