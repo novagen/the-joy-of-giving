@@ -23,39 +23,39 @@ const mirror = (P) => P.map(([f, p, z, y]) => [f, [-p[0], p[1], p[2]], [-z[0], z
 const track = (keys) => keys.map(([f, p, z, y]) => ({ f, ...pose(p, z, y) }));
 
 // ---------- poses ----------
-const W_REST = [[0.24, -0.21, -0.5], [-0.28, 0.72, -0.62], [-0.2, 0.55, -0.8]];
-const F_REST = [[0.16, -0.15, -0.42], [-0.94, -0.24, -0.09], [0, 0.35, -0.94]]; // back of the fist up, thumb in
+const W_REST = [[0.24, -0.14, -0.5], [-0.28, 0.72, -0.62], [-0.2, 0.55, -0.8]];
+const F_REST = [[0.16, -0.09, -0.42], [-0.97, -0.15, -0.2], [0, 0.8, -0.6]]; // knuckles up and forward, thumb in
 const ANIMS = {
   // weapon idle (also used while walking)
   rest: track([[0, ...W_REST]]),
   // a diagonal slash from over the right shoulder down to the lower left
   slash: track([[0, ...W_REST], [0.3, [0.36, 0.0, -0.5], [0.55, 0.75, 0.35], [-0.3, 0.5, -0.8]],
-    [0.45, [-0.1, -0.28, -0.62], [-0.88, -0.22, -0.42], [-0.25, 0.25, -1]],
-    [0.64, [-0.3, -0.48, -0.44], [-0.75, -0.6, 0.2], [-0.4, -0.2, -1]], [1, ...W_REST]]),
+    [0.45, [-0.08, -0.18, -0.62], [-0.88, -0.22, -0.42], [-0.25, 0.25, -1]],
+    [0.64, [-0.28, -0.34, -0.48], [-0.75, -0.6, 0.2], [-0.4, -0.2, -1]], [1, ...W_REST]]),
   // heavy weapons come down over the head
   chop: track([[0, ...W_REST], [0.32, [0.16, 0.1, -0.46], [0.08, 0.8, 0.55], [0, 0.6, -0.8]],
-    [0.47, [0.06, -0.34, -0.66], [-0.05, -0.55, -0.85], [0, -0.85, -0.5]],
-    [0.66, [0.08, -0.5, -0.5], [-0.05, -0.85, -0.3], [0, -0.3, -1]], [1, ...W_REST]]),
+    [0.47, [0.06, -0.22, -0.66], [-0.05, -0.55, -0.85], [0, -0.85, -0.5]],
+    [0.66, [0.08, -0.36, -0.52], [-0.05, -0.85, -0.3], [0, -0.3, -1]], [1, ...W_REST]]),
   // short weapons on a jab: a stab straight ahead
   thrust: track([[0, ...W_REST], [0.26, [0.3, -0.26, -0.32], [-0.08, 0.3, -1], [0, 1, 0.3]],
     [0.42, [0.06, -0.2, -0.86], [-0.08, 0.12, -1], [0, 1, 0.1]], [0.6, [0.08, -0.22, -0.8], [-0.08, 0.12, -1], [0, 1, 0.1]], [1, ...W_REST]]),
   // fists: both up in a guard, jab with the left, cross with the right
   fistR: track([[0, ...F_REST]]),
-  crossR: track([[0, ...F_REST], [0.22, [0.24, -0.2, -0.36], [-0.94, -0.24, -0.09], [0, 0.35, -0.94]],
+  crossR: track([[0, ...F_REST], [0.22, [0.24, -0.12, -0.36], [-0.97, -0.15, -0.2], [0, 0.8, -0.6]],
     [0.42, [0.03, -0.11, -0.72], [-0.95, 0.25, 0], [0, 0.15, -1]], [0.56, [0.04, -0.12, -0.68], [-0.95, 0.25, 0], [0, 0.15, -1]], [1, ...F_REST]]),
   // the other fist tucks in a little while one punches
-  guardR: track([[0, ...F_REST], [0.42, [0.16, -0.2, -0.38], [-0.94, -0.24, -0.09], [0, 0.35, -0.94]], [1, ...F_REST]]),
+  guardR: track([[0, ...F_REST], [0.42, [0.16, -0.12, -0.38], [-0.97, -0.15, -0.2], [0, 0.8, -0.6]], [1, ...F_REST]]),
   // Kandy's whip: hand back past the ear, then a hard snap forward and down
-  whipRest: track([[0, [0.22, -0.2, -0.5], [-0.4, 0.4, -0.82], [-0.1, 0.9, -0.4]]]),
-  crack: track([[0, [0.22, -0.2, -0.5], [-0.4, 0.4, -0.82], [-0.1, 0.9, -0.4]], [0.3, [0.36, 0.04, -0.26], [0.15, 0.7, 0.7], [0, 0.7, -0.6]],
+  whipRest: track([[0, [0.2, -0.11, -0.48], [-0.45, 0.12, -0.88], [-0.1, 0.95, -0.2]]]),
+  crack: track([[0, [0.2, -0.11, -0.48], [-0.45, 0.12, -0.88], [-0.1, 0.95, -0.2]], [0.3, [0.36, 0.04, -0.26], [0.15, 0.7, 0.7], [0, 0.7, -0.6]],
     [0.4, [0.12, -0.2, -0.66], [-0.1, 0.25, -1], [0, 1, 0.2]], [0.5, [0.06, -0.26, -0.7], [-0.1, -0.45, -0.9], [0, 0.9, -0.4]],
-    [1, [0.22, -0.2, -0.5], [-0.4, 0.4, -0.82], [-0.1, 0.9, -0.4]]]),
+    [1, [0.2, -0.11, -0.48], [-0.45, 0.12, -0.88], [-0.1, 0.95, -0.2]]]),
 };
 // left hand tracks, mirrored from the right ones (the jab is the left's cross)
 ANIMS.fistL = track(mirror([[0, ...F_REST]]));
-ANIMS.jabL = track(mirror([[0, ...F_REST], [0.2, [0.24, -0.2, -0.36], [-0.94, -0.24, -0.09], [0, 0.35, -0.94]],
+ANIMS.jabL = track(mirror([[0, ...F_REST], [0.2, [0.24, -0.12, -0.36], [-0.97, -0.15, -0.2], [0, 0.8, -0.6]],
   [0.4, [0.05, -0.11, -0.72], [-0.95, 0.25, 0], [0, 0.15, -1]], [0.55, [0.06, -0.12, -0.68], [-0.95, 0.25, 0], [0, 0.15, -1]], [1, ...F_REST]]));
-ANIMS.guardL = track(mirror([[0, ...F_REST], [0.42, [0.16, -0.2, -0.38], [-0.94, -0.24, -0.09], [0, 0.35, -0.94]], [1, ...F_REST]]));
+ANIMS.guardL = track(mirror([[0, ...F_REST], [0.42, [0.16, -0.12, -0.38], [-0.97, -0.15, -0.2], [0, 0.8, -0.6]], [1, ...F_REST]]));
 
 const ease = (t) => t * t * (3 - 2 * t);
 function sample(tr, f, out) {
@@ -121,11 +121,11 @@ function makeArm(look, side) {
     const band = new THREE.Group();
     const leather = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.5 });
     const stud = new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.25, metalness: 0.9 });
-    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.041 * f, 0.039 * f, 0.07, 14, 1, true), leather); cyl.position.y = 0.045; band.add(cyl);
-    const sg = new THREE.ConeGeometry(0.0065, 0.012, 6);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.039 * f, 0.036 * f, 0.065, 14, 1, true), leather); cyl.position.y = 0.04; band.add(cyl);
+    const sg = new THREE.ConeGeometry(0.005, 0.009, 6);
     for (let row = 0; row < 2; row++) for (let i = 0; i < 12; i++) {
-      const a = (i + row * 0.5) / 12 * Math.PI * 2, s = new THREE.Mesh(sg, stud), r = 0.041 * f;
-      s.position.set(Math.cos(a) * r, 0.027 + row * 0.036, Math.sin(a) * r); s.quaternion.setFromUnitVectors(UP, V(Math.cos(a), 0, Math.sin(a))); band.add(s);
+      const a = (i + row * 0.5) / 12 * Math.PI * 2, s = new THREE.Mesh(sg, stud), r = 0.038 * f;
+      s.position.set(Math.cos(a) * r, 0.022 + row * 0.034, Math.sin(a) * r); s.quaternion.setFromUnitVectors(UP, V(Math.cos(a), 0, Math.sin(a))); band.add(s);
     }
     g.add(band); extras.push(['wrist', band]);
   }
@@ -138,7 +138,7 @@ function makeArm(look, side) {
   const w = V(0, 0, 0), e = V(0, 0, 0), d = V(0, 0, 0), s2 = V(0, 0, 0);
   // stretch fore/upper arm through the wrist (from the posed hand), a fake elbow and the shoulder
   const fit = () => {
-    w.copy(WRIST).applyQuaternion(hand.quaternion).add(hand.position); // hand is a child of g
+    w.set(WRIST.x * side, WRIST.y, WRIST.z).applyQuaternion(hand.quaternion).add(hand.position); // hand is a child of g (left fist is mirrored)
     e.lerpVectors(w, shoulder, 0.5); e.x += 0.1 * side; e.y -= 0.16; e.z += 0.04;
     const put = (m, a, b) => { d.subVectors(b, a); m.position.copy(a); m.scale.set(1, d.length(), 1); m.quaternion.setFromUnitVectors(UP, d.normalize()); };
     put(fore, w, e); knob.position.copy(e); put(upper, e, shoulder);
@@ -161,11 +161,11 @@ function makeWhip() {
   rod(0.017, 0.017, -0.09, 0.17, leather);
   for (let z = -0.07; z < 0.16; z += 0.035) rod(0.019, 0.019, z, z + 0.012, red); // criss-cross wrap, roughly
   rod(0.021, 0.021, 0.17, 0.2, gold);
-  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), red); pommel.position.z = -0.1; g.add(pommel);
+  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), red); pommel.position.z = -0.095; g.add(pommel);
   const tip = new THREE.Object3D(); tip.position.z = 0.2; g.add(tip); g.userData.tip = tip;
   const lashMat = new THREE.MeshStandardMaterial({ color: 0x5a2a14, roughness: 0.6 });
   const N = 5, SEG = 9, LEN = 0.085;
-  const segGeo = new THREE.CylinderGeometry(0.005, 0.005, 1, 5); segGeo.translate(0, 0.5, 0); segGeo.rotateX(Math.PI / 2);
+  const segGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 1, 5); segGeo.translate(0, 0.5, 0); segGeo.rotateX(Math.PI / 2);
   const knotGeo = new THREE.SphereGeometry(0.011, 6, 4);
   const holder = new THREE.Group();
   const ropes = [];
@@ -174,7 +174,7 @@ function makeWhip() {
     for (let i = 0; i <= SEG; i++) { pts.push(V(0, 0, 0)); prev.push(V(0, 0, 0)); }
     for (let i = 0; i < SEG; i++) { const m = new THREE.Mesh(segGeo, lashMat); holder.add(m); segs.push(m); }
     const knot = new THREE.Mesh(knotGeo, lashMat); holder.add(knot);
-    ropes.push({ pts, prev, segs, knot, spread: (r - (N - 1) / 2) * 0.016 });
+    ropes.push({ pts, prev, segs, knot, ang: (r / N) * Math.PI * 2, len: LEN * [0.9, 1.05, 1, 0.84, 1.1][r] }); // uneven tails, so they never line up like bars
   }
   const grav = V(0, -9.8, 0), tw = V(0, 0, 0), off = V(0, 0, 0), d = V(0, 0, 0), q = new THREE.Quaternion();
   let init = false;
@@ -184,8 +184,8 @@ function makeWhip() {
     const step = Math.min(dt, 1 / 30);
     for (const rope of ropes) {
       const { pts, prev } = rope;
-      off.set(rope.spread, 0, 0).applyQuaternion(q);
-      if (!init) pts.forEach((p, i) => { p.copy(tw).add(off).y -= i * LEN; prev[i].copy(p); });
+      off.set(Math.cos(rope.ang) * 0.009, Math.sin(rope.ang) * 0.009, 0).applyQuaternion(q);
+      if (!init) pts.forEach((p, i) => { p.copy(tw).add(off).y -= i * rope.len; prev[i].copy(p); });
       pts[0].copy(tw).add(off);
       for (let i = 1; i < pts.length; i++) {
         const p = pts[i], v = d.subVectors(p, prev[i]).multiplyScalar(0.965);
@@ -193,7 +193,7 @@ function makeWhip() {
         if (p.y < 0.03) p.y = 0.03;
       }
       for (let k = 0; k < 5; k++) for (let i = 1; i < pts.length; i++) {
-        const a = pts[i - 1], b = pts[i]; d.subVectors(b, a); const l = d.length() || 1e-6, corr = (l - LEN) / l;
+        const a = pts[i - 1], b = pts[i]; d.subVectors(b, a); const l = d.length() || 1e-6, corr = (l - rope.len) / l;
         if (i === 1) b.addScaledVector(d, -corr); else { a.addScaledVector(d, corr * 0.5); b.addScaledVector(d, -corr * 0.5); }
       }
       for (let i = 0; i < SEG; i++) { const m = rope.segs[i], a = pts[i], b = pts[i + 1]; m.position.copy(a); m.lookAt(b); m.scale.set(1, 1, a.distanceTo(b)); }

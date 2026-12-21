@@ -1438,7 +1438,7 @@ function tick() {
     if (t > bubbleUntil) hud.bubble.style.display = 'none';
     else {
       tmp.copy(player.pos); tmp.y = 2.6; tmp.project(camera);
-      if (fp.blend > 0.5) tmp.set(0, -0.45, 0); // your own words, low on the screen in first person
+      if (fp.blend > 0.5) tmp.set(0, 0.62, 0); // your own words, high on the screen in first person (clear of the hint and the hands)
       hud.bubble.style.left = ((tmp.x + 1) / 2) * window.innerWidth + 'px';
       hud.bubble.style.top = ((1 - tmp.y) / 2) * window.innerHeight + 'px';
     }
